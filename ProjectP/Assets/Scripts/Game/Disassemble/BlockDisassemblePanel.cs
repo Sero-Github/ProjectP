@@ -11,8 +11,9 @@ using UnityEngine.UI;
 // 드래그 선택과 필터는 이후 작업에서 추가한다.
 public class BlockDisassemblePanel : MonoBehaviour
 {
-    // 추후 StringTable로 옮긴다.
-    private const string SYSTEM_ACTIVE_SKILL_CONSUME = "액티브 스킬 블록을 소모하고 있습니다. 그래도 진행하시겠습니까?";
+    // LocaleTable 서식. {0} 선택한 블록 수 / {0} 최소, {1} 최대 큐브
+    private const string SelectionFormatKey = "UI_DISASSEMBLE_SELECTED";
+    private const string CubeRangeFormatKey = "UI_DISASSEMBLE_CUBE_RANGE";
 
     [Tooltip("비워 두면 Storage.Instance를 씁니다.")]
     [SerializeField] private Storage storage;
@@ -20,10 +21,8 @@ public class BlockDisassemblePanel : MonoBehaviour
     [SerializeField] private Button disassembleButton;
     [Tooltip("선택한 블록 수(선택)")]
     [SerializeField] private TMP_Text selectionText;
-    [SerializeField] private string selectionFormat = "선택한 블록 {0}개";
     [Tooltip("얻을 수 있는 큐브 범위(선택)")]
     [SerializeField] private TMP_Text cubeRangeText;
-    [SerializeField] private string cubeRangeFormat = "획득 큐브 {0:N0} ~ {1:N0}";
     [Tooltip("액티브 블록 분해 확인 팝업")]
     [SerializeField] private ConfirmPopup confirmPopup;
 
@@ -111,7 +110,7 @@ public class BlockDisassemblePanel : MonoBehaviour
             return;
         }
 
-        confirmPopup.Show(SYSTEM_ACTIVE_SKILL_CONSUME, DisassembleSelection);
+        confirmPopup.Show(LocaleTable.Get("SYSTEM_ACTIVE_SKILL_CONSUME"), DisassembleSelection);
     }
 
     private void Toggle(Block block)
@@ -186,12 +185,12 @@ public class BlockDisassemblePanel : MonoBehaviour
 
         if (selectionText != null)
         {
-            selectionText.text = string.Format(selectionFormat, selection.Count);
+            selectionText.text = LocaleTable.Format(SelectionFormatKey, selection.Count);
         }
 
         if (cubeRangeText != null)
         {
-            cubeRangeText.text = string.Format(cubeRangeFormat,
+            cubeRangeText.text = LocaleTable.Format(CubeRangeFormatKey,
                 BlockDisassembler.GetMinCubes(selection), BlockDisassembler.GetMaxCubes(selection));
         }
     }

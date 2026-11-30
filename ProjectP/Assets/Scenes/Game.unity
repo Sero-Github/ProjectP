@@ -705,7 +705,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::CubeView
   text: {fileID: 1900000004}
-  format: "큐브\n{0:N0}"
 --- !u!1 &1900000006
 GameObject:
   m_ObjectHideFlags: 0
@@ -3639,6 +3638,7 @@ GameObject:
   - component: {fileID: 1845676928}
   - component: {fileID: 1845676930}
   - component: {fileID: 1845676929}
+  - component: {fileID: 1900002000}
   m_Layer: 5
   m_Name: '[Text] Inventory'
   m_TagString: Untagged
@@ -3685,7 +3685,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uAC00\uBC29"
+  m_text: "가방"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -3889,6 +3889,7 @@ GameObject:
   - component: {fileID: 2094100435}
   - component: {fileID: 2094100437}
   - component: {fileID: 2094100436}
+  - component: {fileID: 1900002001}
   m_Layer: 5
   m_Name: '[Text] Merge'
   m_TagString: Untagged
@@ -3935,7 +3936,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Merge
+  m_text: "병합"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -4614,6 +4615,7 @@ GameObject:
   - component: {fileID: 1900000136}
   - component: {fileID: 1900000137}
   - component: {fileID: 1900000138}
+  - component: {fileID: 1900002009}
   m_Layer: 5
   m_Name: '[Text] Resume'
   m_TagString: Untagged
@@ -4668,7 +4670,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB3CC\uC544\uAC00\uAE30"
+  m_text: "돌아가기"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -4884,6 +4886,7 @@ GameObject:
   - component: {fileID: 1900000146}
   - component: {fileID: 1900000147}
   - component: {fileID: 1900000148}
+  - component: {fileID: 1900002010}
   m_Layer: 5
   m_Name: '[Text] MainMenu'
   m_TagString: Untagged
@@ -4938,7 +4941,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBA54\uC778\uD654\uBA74\uC73C\uB85C"
+  m_text: "메인화면으로"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -5154,6 +5157,7 @@ GameObject:
   - component: {fileID: 1900000156}
   - component: {fileID: 1900000157}
   - component: {fileID: 1900000158}
+  - component: {fileID: 1900002011}
   m_Layer: 5
   m_Name: '[Text] Quit'
   m_TagString: Untagged
@@ -5208,7 +5212,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uAC8C\uC784\uC885\uB8CC"
+  m_text: "게임종료"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -5439,6 +5443,7 @@ GameObject:
   - component: {fileID: 1900001006}
   - component: {fileID: 1900001007}
   - component: {fileID: 1900001008}
+  - component: {fileID: 1900002002}
   m_Layer: 5
   m_Name: '[Text] OpenDisassemble'
   m_TagString: Untagged
@@ -5662,9 +5667,7 @@ MonoBehaviour:
   storage: {fileID: 877232792}
   disassembleButton: {fileID: 1900001084}
   selectionText: {fileID: 1900001038}
-  selectionFormat: "선택한 블록\n<size=180%><b>{0}</b></size> 개"
   cubeRangeText: {fileID: 1900001048}
-  cubeRangeFormat: "획득 큐브\n<size=180%><b>{0:N0} ~ {1:N0}</b></size>"
   confirmPopup: {fileID: 1900001094}
 --- !u!1 &1900001020
 GameObject:
@@ -5677,6 +5680,7 @@ GameObject:
   - component: {fileID: 1900001021}
   - component: {fileID: 1900001022}
   - component: {fileID: 1900001023}
+  - component: {fileID: 1900002003}
   m_Layer: 5
   m_Name: '[Text] DisassembleTitle'
   m_TagString: Untagged
@@ -6373,6 +6377,7 @@ GameObject:
   - component: {fileID: 1900001066}
   - component: {fileID: 1900001067}
   - component: {fileID: 1900001068}
+  - component: {fileID: 1900002004}
   m_Layer: 5
   m_Name: '[Text] SelectAll'
   m_TagString: Untagged
@@ -6643,6 +6648,7 @@ GameObject:
   - component: {fileID: 1900001076}
   - component: {fileID: 1900001077}
   - component: {fileID: 1900001078}
+  - component: {fileID: 1900002005}
   m_Layer: 5
   m_Name: '[Text] ClearSelection'
   m_TagString: Untagged
@@ -6913,6 +6919,7 @@ GameObject:
   - component: {fileID: 1900001086}
   - component: {fileID: 1900001087}
   - component: {fileID: 1900001088}
+  - component: {fileID: 1900002006}
   m_Layer: 5
   m_Name: '[Text] Disassemble'
   m_TagString: Untagged
@@ -7488,6 +7495,7 @@ GameObject:
   - component: {fileID: 1900001126}
   - component: {fileID: 1900001127}
   - component: {fileID: 1900001128}
+  - component: {fileID: 1900002007}
   m_Layer: 5
   m_Name: '[Text] ConfirmNo'
   m_TagString: Untagged
@@ -7758,6 +7766,7 @@ GameObject:
   - component: {fileID: 1900001136}
   - component: {fileID: 1900001137}
   - component: {fileID: 1900001138}
+  - component: {fileID: 1900002008}
   m_Layer: 5
   m_Name: '[Text] ConfirmYes'
   m_TagString: Untagged
@@ -8680,7 +8689,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StorageCountView
   storage: {fileID: 877232792}
   countText: {fileID: 1900001303}
-  format: "<size=60%>보유 블록</size>\n{0} / {1}"
   fullColor: {r: 0.86, g: 0.27, b: 0.27, a: 1}
 --- !u!1 &1900001310
 GameObject:
@@ -8833,7 +8841,6 @@ MonoBehaviour:
   button: {fileID: 1900001314}
   labelText: {fileID: 1900001323}
   costText: {fileID: 1900001333}
-  costFormat: "큐브 {0:N0}"
   costColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   notEnoughColor: {r: 0.86, g: 0.27, b: 0.27, a: 1}
   confirmPopup: {fileID: 1900001094}
@@ -9111,3 +9118,159 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1900002000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1845676927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_BACKPACK
+--- !u!114 &1900002001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2094100434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_MERGE
+--- !u!114 &1900002002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_DISASSEMBLE
+--- !u!114 &1900002003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_DISASSEMBLE_TITLE
+--- !u!114 &1900002004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_SELECT_ALL
+--- !u!114 &1900002005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_DESELECT_ALL
+--- !u!114 &1900002006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_DISASSEMBLE
+--- !u!114 &1900002007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_NO
+--- !u!114 &1900002008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900001135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_YES
+--- !u!114 &1900002009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_RESUME
+--- !u!114 &1900002010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_MAIN_MENU
+--- !u!114 &1900002011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_QUIT

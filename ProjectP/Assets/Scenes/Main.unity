@@ -130,6 +130,7 @@ GameObject:
   - component: {fileID: 19101024}
   - component: {fileID: 19101026}
   - component: {fileID: 19101025}
+  - component: {fileID: 1900002000}
   m_Layer: 5
   m_Name: '[Text] Start'
   m_TagString: Untagged
@@ -176,7 +177,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Start
+  m_text: "시작"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -613,6 +614,7 @@ GameObject:
   - component: {fileID: 1420297999}
   - component: {fileID: 1420298001}
   - component: {fileID: 1420298000}
+  - component: {fileID: 1900002002}
   m_Layer: 5
   m_Name: '[Text] Exit'
   m_TagString: Untagged
@@ -659,7 +661,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Exit
+  m_text: "종료"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -750,6 +752,7 @@ GameObject:
   - component: {fileID: 1425490164}
   - component: {fileID: 1425490166}
   - component: {fileID: 1425490165}
+  - component: {fileID: 1900002001}
   m_Layer: 5
   m_Name: '[Text] Setting'
   m_TagString: Untagged
@@ -796,7 +799,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Setting
+  m_text: "설정"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
   m_sharedMaterial: {fileID: 7447671075461547420, guid: e41df03daeff8084bad06f89fcff79c7, type: 2}
@@ -1434,3 +1437,42 @@ SceneRoots:
   - {fileID: 596865642}
   - {fileID: 2083461786}
   - {fileID: 1019049381}
+--- !u!114 &1900002000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 19101023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_START
+--- !u!114 &1900002001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1425490163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_SETTING
+--- !u!114 &1900002002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1420297998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36faa83d295bfe8606d9d7ecddd677af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: UI_EXIT

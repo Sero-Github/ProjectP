@@ -1,7 +1,7 @@
 using System.Text;
 using UnityEngine;
 
-// 블록 설명 창(BlockTooltip)에 쓸 문구를 만든다. 이름 표는 추후 StringTable로 옮긴다.
+// 블록 설명 창(BlockTooltip)에 쓸 문구를 만든다. 문구는 LocaleTable(Resources/LocaleTable.csv)에서 읽는다.
 // - 상태: 원본 / 병합 n회 / 병합 완료(병합 횟수를 다 썼고 강화 전) / 강화 +n
 // - 스탯 블록: 스탯, 스탯 수치, 블록 점수, 분해 시 큐브
 // - 스킬 블록: 속성(효과 이름), 스킬, 타격 우선순위, 블록 점수, 분해 시 큐브
@@ -11,15 +11,21 @@ public static class BlockInfoText
     // ✨ 액티브 스킬 2장: 블록 점수 5점마다 1레벨, 3장: 최대 10레벨.
     public const int ActiveScorePerLevel = 5;
     public const int ActiveMaxLevel = 10;
+    // ✨ 액티브 스킬 3장의 값. 액티브 스킬 데이터가 생기면 그 값을 읽도록 바꾼다.
+    private const int HealCooldownSeconds = 30;
+    private const int BombUsesPerRound = 1;
+
+    // 값이 없을 때 쓰는 표시
+    private const string None = "-";
 
     public static string GetKindName(Block block)
     {
         switch (block)
         {
-            case StatBlock _: return "스탯 블록";
-            case SkillBlock _: return "스킬 블록";
-            case ActiveSkillBlock _: return "액티브 블록";
-            default: return "블록";
+            case StatBlock _: return LocaleTable.Get("BLOCK_KIND_STAT");
+            case SkillBlock _: return LocaleTable.Get("BLOCK_KIND_SKILL");
+            case ActiveSkillBlock _: return LocaleTable.Get("BLOCK_KIND_ACTIVE");
+            default: return LocaleTable.Get("BLOCK_KIND_DEFAULT");
         }
     }
 
@@ -28,46 +34,48 @@ public static class BlockInfoText
     {
         if (block.EnhanceLevel > 0)
         {
-            return $"강화 +{block.EnhanceLevel}";
+            return LocaleTable.Format("BLOCK_STATE_ENHANCED", block.EnhanceLevel);
         }
 
         if (block.MergeCount <= 0)
         {
-            return "원본";
+            return LocaleTable.Get("BLOCK_STATE_ORIGINAL");
         }
 
         int remaining = BlockManager.Instance != null ? BlockManager.Instance.GetRemainingMerges(block) : 0;
-        return remaining > 0 ? $"병합 {block.MergeCount}회" : "병합 완료";
+        return remaining > 0
+            ? LocaleTable.Format("BLOCK_STATE_MERGED", block.MergeCount)
+            : LocaleTable.Get("BLOCK_STATE_MERGE_DONE");
     }
 
     // 한 줄에 "이름<pos>값" 형태로 쓴다. 이름은 흐린 색으로 칠한다.
     public static string GetBody(Block block, string labelColor, float valuePosition)
     {
         var sb = new StringBuilder();
-        void Row(string label, string value) => AppendRow(sb, label, value, labelColor, valuePosition);
+        void Row(string labelKey, string value) => AppendRow(sb, LocaleTable.Get(labelKey), value, labelColor, valuePosition);
 
         switch (block)
         {
             case StatBlock stat:
-                Row("스탯", GetStatName(stat.Stat));
-                Row("스탯 수치", GetStatValueText(stat));
+                Row("UI_TOOLTIP_STAT", GetStatName(stat.Stat));
+                Row("UI_TOOLTIP_STAT_VALUE", GetStatValueText(stat));
                 break;
             case SkillBlock skill:
-                Row("속성", GetElementName(skill.Element));
-                Row("스킬", GetSkillName(skill.Skill));
-                Row("타격 우선순위", GetTargetPriorityName(skill.TargetPriority));
+                Row("UI_TOOLTIP_ELEMENT", GetElementName(skill.Element));
+                Row("UI_TOOLTIP_SKILL", GetSkillName(skill.Skill));
+                Row("UI_TOOLTIP_TARGET_PRIORITY", GetTargetPriorityName(skill.TargetPriority));
                 break;
             case ActiveSkillBlock active:
-                Row("스킬", GetActiveSkillName(active.ActiveSkill));
-                Row("스킬 레벨", $"Lv.{GetActiveLevel(active)} / {ActiveMaxLevel}");
-                Row("사용 조건", GetActiveUsageText(active.ActiveSkill));
+                Row("UI_TOOLTIP_SKILL", GetActiveSkillName(active.ActiveSkill));
+                Row("UI_TOOLTIP_SKILL_LEVEL", $"Lv.{GetActiveLevel(active)} / {ActiveMaxLevel}");
+                Row("UI_TOOLTIP_USAGE", GetActiveUsageText(active.ActiveSkill));
                 break;
         }
 
-        Row("블록 점수", block.Score.ToString("N0"));
+        Row("UI_TOOLTIP_BLOCK_SCORE", block.Score.ToString("N0"));
 
         var single = new[] { block };
-        Row("분해 시 큐브", $"{BlockDisassembler.GetMinCubes(single):N0} ~ {BlockDisassembler.GetMaxCubes(single):N0}");
+        Row("UI_TOOLTIP_DISASSEMBLE_CUBES", $"{BlockDisassembler.GetMinCubes(single):N0} ~ {BlockDisassembler.GetMaxCubes(single):N0}");
         return sb.ToString();
     }
 
@@ -119,20 +127,20 @@ public static class BlockInfoText
         if (stat >= StatType.ElementAttack_1 && stat <= StatType.ElementAttack_7)
         {
             Element element = (Element)(stat - StatType.ElementAttack_1 + (int)Element.Red);
-            return $"속성 공격력 ({GetElementName(element)})";
+            return LocaleTable.Format("STAT_ELEMENT_ATTACK", GetElementName(element));
         }
 
         switch (stat)
         {
-            case StatType.Hp: return "체력";
-            case StatType.HealIncrease: return "회복 증가";
-            case StatType.Defense: return "방어력";
-            case StatType.Attack: return "공격력";
-            case StatType.DamageIncrease: return "대미지 증가";
-            case StatType.CooldownReduction: return "쿨타임 감소";
-            case StatType.SkillDurationIncrease: return "스킬 지속 시간 증가";
-            case StatType.SkillRangeIncrease: return "스킬 범위 증가";
-            default: return "-";
+            case StatType.Hp: return LocaleTable.Get("STAT_HP");
+            case StatType.HealIncrease: return LocaleTable.Get("STAT_HEAL_INCREASE");
+            case StatType.Defense: return LocaleTable.Get("STAT_DEFENSE");
+            case StatType.Attack: return LocaleTable.Get("STAT_ATTACK");
+            case StatType.DamageIncrease: return LocaleTable.Get("STAT_DAMAGE_INCREASE");
+            case StatType.CooldownReduction: return LocaleTable.Get("STAT_COOLDOWN_REDUCTION");
+            case StatType.SkillDurationIncrease: return LocaleTable.Get("STAT_SKILL_DURATION_INCREASE");
+            case StatType.SkillRangeIncrease: return LocaleTable.Get("STAT_SKILL_RANGE_INCREASE");
+            default: return None;
         }
     }
 
@@ -141,14 +149,14 @@ public static class BlockInfoText
     {
         switch (element)
         {
-            case Element.Red: return "폭발";
-            case Element.Orange: return "강화";
-            case Element.Yellow: return "감전";
-            case Element.Green: return "둔화";
-            case Element.Blue: return "방어력 하락";
-            case Element.Purple: return "독";
-            case Element.Gray: return "넉백";
-            default: return "-";
+            case Element.Red: return LocaleTable.Get("ELEMENT_RED");
+            case Element.Orange: return LocaleTable.Get("ELEMENT_ORANGE");
+            case Element.Yellow: return LocaleTable.Get("ELEMENT_YELLOW");
+            case Element.Green: return LocaleTable.Get("ELEMENT_GREEN");
+            case Element.Blue: return LocaleTable.Get("ELEMENT_BLUE");
+            case Element.Purple: return LocaleTable.Get("ELEMENT_PURPLE");
+            case Element.Gray: return LocaleTable.Get("ELEMENT_GRAY");
+            default: return None;
         }
     }
 
@@ -156,10 +164,10 @@ public static class BlockInfoText
     {
         switch (skill)
         {
-            case SkillType.Bullet: return "탄환";
-            case SkillType.AreaBullet: return "광역 탄환";
-            case SkillType.Support: return "지원";
-            default: return "-";
+            case SkillType.Bullet: return LocaleTable.Get("SKILL_BULLET");
+            case SkillType.AreaBullet: return LocaleTable.Get("SKILL_AREA_BULLET");
+            case SkillType.Support: return LocaleTable.Get("SKILL_SUPPORT");
+            default: return None;
         }
     }
 
@@ -167,10 +175,10 @@ public static class BlockInfoText
     {
         switch (priority)
         {
-            case TargetPriority.Nearest: return "가까운 적";
-            case TargetPriority.Farthest: return "멀리 있는 적";
-            case TargetPriority.HighestHp: return "체력 높은 적";
-            default: return "-";
+            case TargetPriority.Nearest: return LocaleTable.Get("TARGET_NEAREST");
+            case TargetPriority.Farthest: return LocaleTable.Get("TARGET_FARTHEST");
+            case TargetPriority.HighestHp: return LocaleTable.Get("TARGET_HIGHEST_HP");
+            default: return None;
         }
     }
 
@@ -178,20 +186,19 @@ public static class BlockInfoText
     {
         switch (skill)
         {
-            case ActiveSkillType.Heal: return "회복";
-            case ActiveSkillType.Bomb: return "폭탄";
-            default: return "-";
+            case ActiveSkillType.Heal: return LocaleTable.Get("ACTIVE_HEAL");
+            case ActiveSkillType.Bomb: return LocaleTable.Get("ACTIVE_BOMB");
+            default: return None;
         }
     }
 
-    // ✨ 액티브 스킬 3장의 값. 액티브 스킬 데이터가 생기면 그 값을 읽도록 바꾼다.
     public static string GetActiveUsageText(ActiveSkillType skill)
     {
         switch (skill)
         {
-            case ActiveSkillType.Heal: return "쿨타임 30초";
-            case ActiveSkillType.Bomb: return "라운드당 1회";
-            default: return "-";
+            case ActiveSkillType.Heal: return LocaleTable.Format("UI_ACTIVE_COOLDOWN", HealCooldownSeconds);
+            case ActiveSkillType.Bomb: return LocaleTable.Format("UI_ACTIVE_PER_ROUND", BombUsesPerRound);
+            default: return None;
         }
     }
 }

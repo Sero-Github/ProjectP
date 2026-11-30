@@ -8,17 +8,19 @@ using UnityEngine.UI;
 // - 누르면 확인 팝업에서 예를 골라야 확장한다. 큐브가 줄면 RoundManager가 저장한다.
 public class InventoryExpandButton : MonoBehaviour
 {
-    // 추후 StringTable로 옮긴다. 확인 문구의 로케일 키는 아직 정하지 않았다.
-    private const string UI_INVENTORY_EXTENSION = "인벤토리 확대";
-    private const string MaxExpandedLabel = "최대 확장";
-    private const string ConfirmFormat = "큐브 {0:N0}개를 사용해 인벤토리를 {1:N0}칸 확대하시겠습니까?";
+    // LocaleTable 키
+    private const string LabelKey = "UI_INVENTORY_EXTENSION";
+    private const string MaxExpandedKey = "UI_INVENTORY_EXTENSION_MAX";
+    // {0} 필요 큐브, {1} 늘어나는 칸
+    private const string ConfirmKey = "SYSTEM_INVENTORY_EXTENSION_CONFIRM";
+    // {0} 필요 큐브
+    private const string CostKey = "UI_CUBE_COST";
 
     [Tooltip("비워 두면 Storage.Instance를 씁니다.")]
     [SerializeField] private Storage storage;
     [SerializeField] private Button button;
     [SerializeField] private TMP_Text labelText;
     [SerializeField] private TMP_Text costText;
-    [SerializeField] private string costFormat = "큐브 {0:N0}";
     [SerializeField] private Color costColor = new Color(0.4f, 0.4f, 0.4f, 1f);
     [SerializeField] private Color notEnoughColor = new Color(0.86f, 0.27f, 0.27f, 1f);
     [SerializeField] private ConfirmPopup confirmPopup;
@@ -48,7 +50,7 @@ public class InventoryExpandButton : MonoBehaviour
             return;
         }
 
-        string message = string.Format(ConfirmFormat, target.NextExpansionCost, target.SlotsPerExpansion);
+        string message = LocaleTable.Format(ConfirmKey, target.NextExpansionCost, target.SlotsPerExpansion);
         if (confirmPopup == null)
         {
             Debug.LogWarning($"{name}: 확인 팝업이 연결되지 않아 바로 확장합니다.", this);
@@ -86,13 +88,13 @@ public class InventoryExpandButton : MonoBehaviour
         int cost = target.NextExpansionCost;
         if (cost < 0)
         {
-            SetTexts(MaxExpandedLabel, string.Empty, costColor);
+            SetTexts(LocaleTable.Get(MaxExpandedKey), string.Empty, costColor);
             SetInteractable(false);
             return;
         }
 
         bool affordable = CubeWallet.CanAfford(cost);
-        SetTexts(UI_INVENTORY_EXTENSION, string.Format(costFormat, cost), affordable ? costColor : notEnoughColor);
+        SetTexts(LocaleTable.Get(LabelKey), LocaleTable.Format(CostKey, cost), affordable ? costColor : notEnoughColor);
         SetInteractable(affordable);
     }
 

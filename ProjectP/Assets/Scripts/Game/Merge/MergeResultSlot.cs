@@ -8,14 +8,7 @@ using UnityEngine.UI;
 // 드롭 대상으로 등록하지 않고, 미리보기 블록은 raycast를 꺼서 직접 조작할 수 없다.
 public class MergeResultSlot : BlockGrid
 {
-    // 병합 불가 메시지. 추후 StringTable로 옮긴다.
-    private const string SYSTEM_MERGE_NOT_SYNC_CORE = "두 블록의 코어의 종류가 같아야 합니다.";
-    private const string SYSTEM_MERGE_NOT_SYNC_STAT = "두 블록의 스탯이 같아야 합니다.";
-    private const string SYSTEM_MERGE_NOT_SYNC_SKILL = "두 블록의 스킬이 같아야 합니다.";
-    private const string SYSTEM_MERGE_NOT_MERGEABLE = "병합할 수 없는 블록입니다.";
-    private const string SYSTEM_MERGE_MATERIAL_NOT_ORIGINAL = "소모 블록은 병합하지 않은 원본 블록이어야 합니다.";
-    private const string SYSTEM_MERGE_NO_REMAINING_COUNT = "병합할 블록의 남은 병합 횟수가 없습니다.";
-    private const string SYSTEM_MERGE_NO_ATTACH_BLOCK = "인접한 블록이 있어야 합니다.";
+    // 병합 불가 메시지는 LocaleTable(Resources/LocaleTable.csv)의 SYSTEM_MERGE_* 키로 읽는다.
 
     // 병합할 블록(좌측). 결과 블록의 종류와 종류별 정보는 이 블록을 따른다.
     [SerializeField] private MergeSlot targetSlot;
@@ -195,18 +188,18 @@ public class MergeResultSlot : BlockGrid
 
         if (material.IsMerged)
         {
-            return SYSTEM_MERGE_MATERIAL_NOT_ORIGINAL;
+            return LocaleTable.Get("SYSTEM_MERGE_MATERIAL_NOT_ORIGINAL");
         }
 
         int remainingMerges = BlockManager.Instance != null ? BlockManager.Instance.GetRemainingMerges(target) : 0;
         if (remainingMerges <= 0)
         {
-            return SYSTEM_MERGE_NO_REMAINING_COUNT;
+            return LocaleTable.Get("SYSTEM_MERGE_NO_REMAINING_COUNT");
         }
 
         if (!IsConnected(cells))
         {
-            return SYSTEM_MERGE_NO_ATTACH_BLOCK;
+            return LocaleTable.Get("SYSTEM_MERGE_NO_ATTACH_BLOCK");
         }
 
         return null;
@@ -220,13 +213,13 @@ public class MergeResultSlot : BlockGrid
             case Block.MergeMismatch.None:
                 return null;
             case Block.MergeMismatch.DifferentStat:
-                return SYSTEM_MERGE_NOT_SYNC_STAT;
+                return LocaleTable.Get("SYSTEM_MERGE_NOT_SYNC_STAT");
             case Block.MergeMismatch.DifferentSkill:
-                return SYSTEM_MERGE_NOT_SYNC_SKILL;
+                return LocaleTable.Get("SYSTEM_MERGE_NOT_SYNC_SKILL");
             case Block.MergeMismatch.NotMergeable:
-                return SYSTEM_MERGE_NOT_MERGEABLE;
+                return LocaleTable.Get("SYSTEM_MERGE_NOT_MERGEABLE");
             default:
-                return SYSTEM_MERGE_NOT_SYNC_CORE;
+                return LocaleTable.Get("SYSTEM_MERGE_NOT_SYNC_CORE");
         }
     }
 

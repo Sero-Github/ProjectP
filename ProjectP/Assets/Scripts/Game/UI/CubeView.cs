@@ -6,7 +6,8 @@ public class CubeView : MonoBehaviour
 {
     [SerializeField] private TMP_Text text;
     [Tooltip("{0}에 큐브 수가 들어갑니다. N0은 천 단위 구분 기호를 넣습니다.")]
-    [SerializeField] private string format = "큐브\n{0:N0}";
+    // LocaleTable 서식. {0} 보유 큐브
+    private const string FormatKey = "UI_CUBE_AMOUNT";
 
     private void OnEnable()
     {
@@ -23,7 +24,7 @@ public class CubeView : MonoBehaviour
     {
         if (text != null)
         {
-            text.text = string.Format(format, amount);
+            text.text = LocaleTable.Format(FormatKey, amount);
         }
     }
 }

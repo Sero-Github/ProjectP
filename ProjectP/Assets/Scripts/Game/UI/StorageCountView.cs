@@ -10,11 +10,12 @@ using UnityEngine.EventSystems;
 // 이 오브젝트의 글자(TMP_Text)는 Raycast Target이 켜져 있어야 마우스 진입을 받는다.
 public class StorageCountView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
+    // LocaleTable 서식. {0} 보유 블록 수, {1} 최대 칸
+    private const string FormatKey = "UI_HELD_BLOCKS";
+
     [Tooltip("비워 두면 Storage.Instance를 씁니다.")]
     [SerializeField] private Storage storage;
     [SerializeField] private TMP_Text countText;
-    [Tooltip("{0} 보유 블록 수, {1} 최대 칸")]
-    [SerializeField] private string format = "<size=60%>보유 블록</size>\n{0} / {1}";
     [SerializeField] private Color fullColor = new Color(0.86f, 0.27f, 0.27f, 1f);
 
     private int lastStorage = -1;
@@ -82,7 +83,7 @@ public class StorageCountView : MonoBehaviour, IPointerEnterHandler, IPointerExi
         string heldText = held >= capacity ? $"<color={fullColorHex}>{held:N0}</color>" : held.ToString("N0");
         if (countText != null)
         {
-            countText.text = string.Format(format, heldText, capacity.ToString("N0"));
+            countText.text = LocaleTable.Format(FormatKey, heldText, capacity.ToString("N0"));
         }
 
         if (BlockTooltip.IsShowing(this))
@@ -102,16 +103,16 @@ public class StorageCountView : MonoBehaviour, IPointerEnterHandler, IPointerExi
         int held = target.HeldCount;
         var rows = new System.Collections.Generic.List<(string, string)>
         {
-            ("가방", $"{target.BackpackBlockCount:N0}개"),
-            ("인벤토리", $"{target.BlockCount:N0}개"),
+            (LocaleTable.Get("UI_BACKPACK"), LocaleTable.Format("UI_COUNT", target.BackpackBlockCount)),
+            (LocaleTable.Get("UI_INVENTORY"), LocaleTable.Format("UI_COUNT", target.BlockCount)),
         };
 
         // 병합 칸에 올려 둔 블록이 있을 때만 보여 준다. 없으면 두 줄의 합이 보유 블록 수와 같다.
         if (target.MergeSlotBlockCount > 0)
         {
-            rows.Add(("병합 칸", $"{target.MergeSlotBlockCount:N0}개"));
+            rows.Add((LocaleTable.Get("UI_MERGE_SLOT"), LocaleTable.Format("UI_COUNT", target.MergeSlotBlockCount)));
         }
 
-        BlockTooltip.ShowText(this, "보유 블록", $"{held:N0} / {target.Capacity:N0}", rows);
+        BlockTooltip.ShowText(this, LocaleTable.Get("UI_HELD_BLOCKS_TITLE"), $"{held:N0} / {target.Capacity:N0}", rows);
     }
 }

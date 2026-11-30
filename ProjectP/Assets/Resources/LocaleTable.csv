@@ -1,0 +1,98 @@
+Key,ko,Note
+# 기획 문서(로케일 키 문서와 각 시스템 문서)에 있는 키. 문구에 쉼표가 있으면 큰따옴표로 감싼다. 줄바꿈은 \n으로 쓴다.
+SYSTEM_MERGE_NOT_ENOUGH_CUBE,병합에 필요한 큐브가 부족합니다.,블록 병합 7장 3.1.1
+SYSTEM_MERGE_NO_ATTACH_BLOCK,인접한 블록이 있어야 합니다.,블록 병합 7장 3.1.2
+SYSTEM_MERGE_DIFFERENT_CORE,서로 다른 스탯이나 스킬을 가지고 있습니다.,블록 병합 7장 3.1.3 (병합 조건 변경으로 문구 수정 필요)
+SYSTEM_ACTIVE_SKILL_CONSUME,액티브 스킬 블록을 소모하고 있습니다. 그래도 진행하시겠습니까?,액티브 스킬 4장
+UI_INVENTORY_EXTENSION,인벤토리 확대,인벤토리 3장
+UI_ENHANCE,블록 강화,블록 강화 4장
+SYSTEM_ENHANCE_SKILL_BLOCK_ANNOUNCE,속성이나 스킬이 하나만 같다면 60%만 적용됩니다.,블록 강화 4장
+SYSTEM_ENHANCE_NOT_ENOUGH_CUBE,강화에 필요한 큐브가 부족합니다.,블록 강화 4장
+SYSTEM_ENHANCE_SUCCESS,강화를 성공했습니다.,블록 강화 4장
+SYSTEM_ENHANCE_FAILURE,강화를 실패했습니다.,블록 강화 4장
+
+# 코드에서 쓰던 병합 메시지. 기획 문서에는 아직 없다.
+SYSTEM_MERGE_NOT_SYNC_CORE,두 블록의 코어의 종류가 같아야 합니다.,MergeResultSlot (기획 문서 없음)
+SYSTEM_MERGE_NOT_SYNC_STAT,두 블록의 스탯이 같아야 합니다.,MergeResultSlot (기획 문서 없음)
+SYSTEM_MERGE_NOT_SYNC_SKILL,두 블록의 스킬이 같아야 합니다.,MergeResultSlot (기획 문서 없음)
+SYSTEM_MERGE_NOT_MERGEABLE,병합할 수 없는 블록입니다.,MergeResultSlot (기획 문서 없음)
+SYSTEM_MERGE_MATERIAL_NOT_ORIGINAL,소모 블록은 병합하지 않은 원본 블록이어야 합니다.,MergeResultSlot (기획 문서 없음)
+SYSTEM_MERGE_NO_REMAINING_COUNT,병합할 블록의 남은 병합 횟수가 없습니다.,MergeResultSlot (로케일 키 문서의 미정 항목)
+
+# 인벤토리 확장
+SYSTEM_INVENTORY_EXTENSION_CONFIRM,큐브 {0:N0}개를 사용해 인벤토리를 {1:N0}칸 확대하시겠습니까?,{0} 필요 큐브 {1} 늘어나는 칸
+UI_INVENTORY_EXTENSION_MAX,최대 확장,InventoryExpandButton
+
+# 버튼과 제목 (씬의 LocalizedText가 읽는다)
+UI_BACKPACK,가방,전투 화면 가방 버튼 / 보유 블록 오버레이
+UI_MERGE,병합,병합 화면 버튼
+UI_DISASSEMBLE,분해,인벤토리 분해 버튼 / 분해 화면 버튼
+UI_DISASSEMBLE_TITLE,블록 분해,분해 화면 제목
+UI_SELECT_ALL,모두 선택,분해 화면
+UI_DESELECT_ALL,선택 해제,분해 화면
+UI_YES,예,확인 팝업
+UI_NO,아니오,확인 팝업
+UI_RESUME,돌아가기,일시정지 메뉴
+UI_MAIN_MENU,메인화면으로,일시정지 메뉴
+UI_QUIT,게임종료,일시정지 메뉴
+UI_START,시작,메인 화면
+UI_SETTING,설정,메인 화면
+UI_EXIT,종료,메인 화면
+
+# 서식 문자열. 리치 텍스트 태그도 문구에 함께 둔다.
+UI_CUBE_AMOUNT,큐브\n{0:N0},{0} 보유 큐브
+UI_DISASSEMBLE_SELECTED,선택한 블록\n<size=180%><b>{0}</b></size> 개,{0} 선택한 블록 수
+UI_DISASSEMBLE_CUBE_RANGE,획득 큐브\n<size=180%><b>{0:N0} ~ {1:N0}</b></size>,{0} 최소 {1} 최대
+UI_HELD_BLOCKS,<size=60%>보유 블록</size>\n{0} / {1},{0} 보유 블록 수(가득 차면 색 태그 포함) {1} 최대 칸
+UI_CUBE_COST,큐브 {0:N0},{0} 필요 큐브
+
+# 블록 설명 창
+BLOCK_KIND_STAT,스탯 블록,
+BLOCK_KIND_SKILL,스킬 블록,
+BLOCK_KIND_ACTIVE,액티브 블록,
+BLOCK_KIND_DEFAULT,블록,종류를 알 수 없는 블록
+BLOCK_STATE_ORIGINAL,원본,
+BLOCK_STATE_MERGED,병합 {0}회,{0} 병합 횟수
+BLOCK_STATE_MERGE_DONE,병합 완료,병합 횟수를 모두 쓰고 강화 전
+BLOCK_STATE_ENHANCED,강화 +{0},{0} 강화 수치
+UI_TOOLTIP_STAT,스탯,
+UI_TOOLTIP_STAT_VALUE,스탯 수치,
+UI_TOOLTIP_ELEMENT,속성,
+UI_TOOLTIP_SKILL,스킬,
+UI_TOOLTIP_TARGET_PRIORITY,타격 우선순위,
+UI_TOOLTIP_SKILL_LEVEL,스킬 레벨,
+UI_TOOLTIP_USAGE,사용 조건,
+UI_TOOLTIP_BLOCK_SCORE,블록 점수,
+UI_TOOLTIP_DISASSEMBLE_CUBES,분해 시 큐브,
+STAT_HP,체력,
+STAT_HEAL_INCREASE,회복 증가,
+STAT_DEFENSE,방어력,
+STAT_ATTACK,공격력,
+STAT_ELEMENT_ATTACK,속성 공격력 ({0}),{0} 속성 효과 이름
+STAT_DAMAGE_INCREASE,대미지 증가,
+STAT_COOLDOWN_REDUCTION,쿨타임 감소,
+STAT_SKILL_DURATION_INCREASE,스킬 지속 시간 증가,
+STAT_SKILL_RANGE_INCREASE,스킬 범위 증가,
+ELEMENT_RED,폭발,빨강
+ELEMENT_ORANGE,강화,주황
+ELEMENT_YELLOW,감전,노랑
+ELEMENT_GREEN,둔화,초록
+ELEMENT_BLUE,방어력 하락,파랑
+ELEMENT_PURPLE,독,보라
+ELEMENT_GRAY,넉백,회색
+SKILL_BULLET,탄환,
+SKILL_AREA_BULLET,광역 탄환,
+SKILL_SUPPORT,지원,
+TARGET_NEAREST,가까운 적,
+TARGET_FARTHEST,멀리 있는 적,
+TARGET_HIGHEST_HP,체력 높은 적,
+ACTIVE_HEAL,회복,
+ACTIVE_BOMB,폭탄,
+UI_ACTIVE_COOLDOWN,쿨타임 {0}초,{0} 초
+UI_ACTIVE_PER_ROUND,라운드당 {0}회,{0} 횟수
+
+# 보유 블록 오버레이
+UI_HELD_BLOCKS_TITLE,보유 블록,
+UI_INVENTORY,인벤토리,
+UI_MERGE_SLOT,병합 칸,
+UI_COUNT,{0:N0}개,{0} 개수
