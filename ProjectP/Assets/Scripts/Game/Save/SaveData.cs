@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-// 라운드가 끝날 때마다 자동 저장되는 진행 상황과 블록. JsonUtility로 직렬화하므로 필드는 public이다.
+// 자동 저장되는 진행 상황과 블록. JsonUtility로 직렬화하므로 필드는 public이다.
+// 라운드가 끝날 때, 그리고 큐브 보유량이 바뀌거나 블록을 분해했을 때 RoundManager가 저장한다.
 [Serializable]
 public class SaveData
 {
@@ -16,6 +17,8 @@ public class SaveData
     public List<int> bossClearedStages = new List<int>();
     // 가지고 있는 큐브. 이 필드가 생기기 전 저장 파일은 0이다.
     public int cubes;
+    // 인벤토리 확장 횟수. 이 필드가 생기기 전 저장 파일은 0(확장 안 함)이다.
+    public int inventoryExpansions;
     // 가지고 있는 블록(창고, 가방). 병합 슬롯에 올려 둔 블록은 창고에 있는 것으로 저장한다.
     public List<BlockSaveData> blocks = new List<BlockSaveData>();
 

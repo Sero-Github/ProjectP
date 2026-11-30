@@ -44,17 +44,7 @@ public static class BlockInfoText
     public static string GetBody(Block block, string labelColor, float valuePosition)
     {
         var sb = new StringBuilder();
-        void Row(string label, string value)
-        {
-            if (sb.Length > 0)
-            {
-                sb.Append('\n');
-            }
-
-            sb.Append("<color=").Append(labelColor).Append('>').Append(label).Append("</color>")
-              .Append("<pos=").Append(valuePosition.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("%>")
-              .Append(value);
-        }
+        void Row(string label, string value) => AppendRow(sb, label, value, labelColor, valuePosition);
 
         switch (block)
         {
@@ -79,6 +69,19 @@ public static class BlockInfoText
         var single = new[] { block };
         Row("분해 시 큐브", $"{BlockDisassembler.GetMinCubes(single):N0} ~ {BlockDisassembler.GetMaxCubes(single):N0}");
         return sb.ToString();
+    }
+
+    // 설명 창 본문 한 줄을 붙인다. 이름은 labelColor로 칠하고, 값은 가로 valuePosition% 위치에서 시작한다.
+    public static void AppendRow(StringBuilder sb, string label, string value, string labelColor, float valuePosition)
+    {
+        if (sb.Length > 0)
+        {
+            sb.Append('\n');
+        }
+
+        sb.Append("<color=").Append(labelColor).Append('>').Append(label).Append("</color>")
+          .Append("<pos=").Append(valuePosition.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("%>")
+          .Append(value);
     }
 
     public static int GetActiveLevel(Block block)

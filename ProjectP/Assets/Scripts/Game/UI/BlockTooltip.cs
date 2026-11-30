@@ -1,13 +1,16 @@
+using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 블록 위에 마우스를 올리면 커서 오른쪽 위에 블록 설명을 띄우는 오버레이 창.
-// 블록이 OnPointerEnter / OnPointerExit에서 Show / Hide를 부른다. 드래그 중에는 띄우지 않는다.
+// 마우스를 올린 대상의 설명을 커서 오른쪽 위에 띄우는 오버레이 창.
+// - 블록: 블록이 OnPointerEnter / OnPointerExit에서 Show / Hide를 부른다. 드래그 중에는 띄우지 않는다.
+// - 그 밖의 UI(보유 블록 수 등): ShowText로 제목, 상태, 본문 줄을 직접 넘긴다.
 // 창이 화면 오른쪽이나 위쪽을 벗어나면 커서 왼쪽이나 아래쪽으로 옮긴다.
 // 창 루트의 피벗은 (0, 0)이어야 하고, 부모는 화면 전체를 덮는 RectTransform이어야 한다.
-// 창의 그래픽은 모두 Raycast Target을 꺼야 한다. 켜 두면 창이 커서를 가려 블록 Exit/Enter가 반복된다.
+// 창의 그래픽은 모두 Raycast Target을 꺼야 한다. 켜 두면 창이 커서를 가려 대상의 Exit/Enter가 반복된다.
 public class BlockTooltip : MonoBehaviour
 {
     public static BlockTooltip Instance { get; private set; }
@@ -23,7 +26,8 @@ public class BlockTooltip : MonoBehaviour
     [Tooltip("본문 값이 시작하는 가로 위치(%)")]
     [SerializeField, Range(0f, 100f)] private float valuePosition = 48f;
 
-    private Block target;
+    // 설명을 띄운 대상. 대상이 꺼지거나 사라지면 창을 닫는다.
+    private Behaviour target;
     private string labelColorHex;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -59,14 +63,37 @@ public class BlockTooltip : MonoBehaviour
     {
         if (Instance != null && block != null)
         {
-            Instance.ShowInternal(block);
+            Instance.ShowInternal(block, BlockInfoText.GetKindName(block), BlockInfoText.GetStateText(block),
+                BlockInfoText.GetBody(block, Instance.labelColorHex, Instance.valuePosition));
         }
     }
 
-    // block을 넘기면 그 블록의 설명을 띄우고 있을 때만 닫는다.
-    public static void Hide(Block block)
+    // 본문 줄은 (이름, 값) 목록이다. 이미 owner의 설명을 띄우고 있으면 내용만 바꾼다.
+    public static void ShowText(Behaviour owner, string title, string state, IReadOnlyList<(string label, string value)> rows)
     {
-        if (Instance != null && Instance.target == block)
+        if (Instance == null || owner == null)
+        {
+            return;
+        }
+
+        var sb = new StringBuilder();
+        foreach (var row in rows)
+        {
+            BlockInfoText.AppendRow(sb, row.label, row.value, Instance.labelColorHex, Instance.valuePosition);
+        }
+
+        Instance.ShowInternal(owner, title, state, sb.ToString());
+    }
+
+    public static bool IsShowing(Behaviour owner)
+    {
+        return Instance != null && owner != null && Instance.target == owner;
+    }
+
+    // owner의 설명을 띄우고 있을 때만 닫는다.
+    public static void Hide(Behaviour owner)
+    {
+        if (Instance != null && Instance.target == owner)
         {
             Instance.Hide();
         }
@@ -81,27 +108,27 @@ public class BlockTooltip : MonoBehaviour
         }
     }
 
-    private void ShowInternal(Block block)
+    private void ShowInternal(Behaviour owner, string title, string state, string body)
     {
         if (window == null)
         {
             return;
         }
 
-        target = block;
+        target = owner;
         if (titleText != null)
         {
-            titleText.text = BlockInfoText.GetKindName(block);
+            titleText.text = title;
         }
 
         if (stateText != null)
         {
-            stateText.text = BlockInfoText.GetStateText(block);
+            stateText.text = state;
         }
 
         if (bodyText != null)
         {
-            bodyText.text = BlockInfoText.GetBody(block, labelColorHex, valuePosition);
+            bodyText.text = body;
         }
 
         window.gameObject.SetActive(true);
@@ -114,7 +141,7 @@ public class BlockTooltip : MonoBehaviour
     {
         if (target == null)
         {
-            // 띄운 블록이 분해 등으로 사라졌다.
+            // 띄운 대상이 분해 등으로 사라졌다.
             if (window != null && window.gameObject.activeSelf)
             {
                 Hide();

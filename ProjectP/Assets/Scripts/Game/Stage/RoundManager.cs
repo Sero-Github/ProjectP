@@ -7,7 +7,9 @@ using UnityEngine;
 // - 승리하면 다음 라운드(없으면 다음 스테이지 첫 라운드)로 가고, 처음 가는 라운드면 최고 도달 라운드로 기록한다.
 // - 사망하면 최고 도달 라운드의 이전 라운드(없으면 이전 스테이지 마지막 라운드)로 간다. 계속 사망해도 그보다 더 밀려나지 않는다.
 //   (문서 5의 "현재 이전 라운드"를 바꾼 규칙. Develop Document/history/2026-11-30 패배 시 라운드 이동 변경.md)
-// - 라운드가 끝날 때마다(승리, 패배 모두) 다음에 시작할 라운드, 최고 도달 라운드, 큐브, 가지고 있는 블록(창고, 가방 배치)을 자동 저장한다.
+// - 라운드가 끝날 때마다(승리, 패배 모두) 다음에 시작할 라운드, 최고 도달 라운드, 큐브, 인벤토리 확장 횟수, 가지고 있는 블록(창고, 가방 배치)을 자동 저장한다.
+// - 라운드 중에도 큐브 보유량이 바뀌거나(분해로 얻음, 확장 등에 씀) 블록을 분해하면 바로 저장한다. 이때 다음에 시작할 라운드는 지금 라운드이다.
+//   같은 프레임에 여러 번 바뀌어도 다음 프레임에 한 번만 저장한다.
 // - 라운드를 시작할 때마다 플레이어 체력을 가득 채운다. 사망해 사라진 플레이어는 defeatDelay초 뒤 이때 다시 나타난다.
 public class RoundManager : MonoBehaviour
 {
@@ -35,6 +37,8 @@ public class RoundManager : MonoBehaviour
     private SaveData save;
     private State state = State.Idle;
     private Coroutine transition;
+    // 저장을 요청한 프레임. -1이면 요청이 없다. 분해한 블록의 Destroy가 끝난 다음 프레임에 저장한다.
+    private int saveRequestFrame = -1;
 
     public int CurrentStage { get; private set; }
     public int CurrentRound { get; private set; }
@@ -67,6 +71,9 @@ public class RoundManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        CubeWallet.Changed -= OnCubesChanged;
+        BlockDisassembler.Disassembled -= OnBlocksDisassembled;
+
         if (Instance == this)
         {
             Instance = null;
@@ -117,11 +124,60 @@ public class RoundManager : MonoBehaviour
         UpdateBestRound();
 
         CubeWallet.Load(save.cubes);
+        InventoryExpansion.Load(save.inventoryExpansions);
 
         // 라운드를 시작하며 체력을 채우기 전에 가방을 채워야 블록 스탯(체력 등)이 반영된다.
         InventorySaver.Restore(save);
 
+        // 불러온 값으로 바뀐 것은 저장하지 않도록 불러온 뒤에 구독한다.
+        CubeWallet.Changed += OnCubesChanged;
+        BlockDisassembler.Disassembled += OnBlocksDisassembled;
+
         BeginRound();
+    }
+
+    private void OnCubesChanged(int amount)
+    {
+        RequestSave();
+    }
+
+    private void OnBlocksDisassembled(int count, int cubes)
+    {
+        RequestSave();
+    }
+
+    // 다음 프레임에 지금 상태를 저장한다.
+    public void RequestSave()
+    {
+        if (saveRequestFrame < 0)
+        {
+            saveRequestFrame = Time.frameCount;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (saveRequestFrame >= 0 && Time.frameCount > saveRequestFrame)
+        {
+            SaveProgress();
+        }
+    }
+
+    // 지금 상태를 저장한다. stage, round는 다음에 시작할 라운드이며, 라운드 중이면 지금 라운드이다.
+    private void SaveProgress()
+    {
+        saveRequestFrame = -1;
+        if (save == null || table == null)
+        {
+            return;
+        }
+
+        save.stage = CurrentStage;
+        save.round = CurrentRound;
+        save.cubes = CubeWallet.Amount;
+        save.inventoryExpansions = InventoryExpansion.Count;
+        InventorySaver.Capture(save);
+        SaveSystem.Save(save);
     }
 
     private void Update()
@@ -190,11 +246,7 @@ public class RoundManager : MonoBehaviour
             MoveToDefeatDestination();
         }
 
-        save.stage = CurrentStage;
-        save.round = CurrentRound;
-        save.cubes = CubeWallet.Amount;
-        InventorySaver.Capture(save);
-        SaveSystem.Save(save);
+        SaveProgress();
 
         RoundEnded?.Invoke(endedStage, endedRound, victory);
 

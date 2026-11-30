@@ -25,9 +25,8 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     [SerializeField] private Color slotFillColor = new Color(1f, 1f, 1f, 0.3f);
 
     [Header("최대 칸")]
-    [Tooltip("확장하지 않은 창고의 최대 칸 수. 🎒 인벤토리 문서 기준 50칸입니다.")]
-    [Min(0)]
-    [SerializeField] private int baseCapacity = 50;
+    [Tooltip("기본 칸, 확장 1회당 칸, 확장 CSV")]
+    [SerializeField] private InventorySettings settings;
 
     [Header("분해 선택")]
     [SerializeField] private Color selectedOutlineColor = new Color(0.86f, 0.27f, 0.27f, 1f);
@@ -51,12 +50,57 @@ public class Storage : MonoBehaviour, IBlockDropTarget
 
     public RectTransform RectTransform => rectTransform;
     public int BlockCount => slots.Count;
-    public int Capacity => baseCapacity;
-    // 최대 칸과 비교하는 개수. 병합 칸에 올려 둔 블록도 센다.
-    // 빼고 세면 병합 칸에 올린 사이 드롭으로 창고가 차서, 병합 칸의 블록이 돌아올 자리가 없어진다.
-    public int HeldCount => BlockCount + MergeSlot.HeldBlockCount;
+    // 설정 에셋이 없을 때 쓰는 기본 칸. 🎒 인벤토리 2장 기준 50칸이다.
+    public const int DefaultCapacity = 50;
+
+    // 최대 칸 = 기본 칸 + 확장 1회당 칸 × 확장 횟수.
+    public int Capacity
+    {
+        get
+        {
+            if (settings == null)
+            {
+                return DefaultCapacity;
+            }
+
+            long capacity = settings.BaseCapacity + (long)settings.SlotsPerExpansion * ExpansionCount;
+            return capacity > int.MaxValue ? int.MaxValue : (int)capacity;
+        }
+    }
+
+    // 적용 중인 확장 횟수. 저장된 횟수가 CSV의 최대 확장 횟수보다 크면(CSV 변경 등) 최대 확장 횟수까지만 쓴다.
+    public int ExpansionCount => Mathf.Min(InventoryExpansion.Count, MaxExpansions);
+    public int MaxExpansions => settings != null ? settings.Table.MaxExpansions : 0;
+    public bool IsMaxExpanded => ExpansionCount >= MaxExpansions;
+    // 다음 확장의 필요 큐브. 더 확장할 수 없으면 -1이다.
+    public int NextExpansionCost => settings != null && settings.Table.TryGetCost(ExpansionCount + 1, out int cubes) ? cubes : -1;
+    public int SlotsPerExpansion => settings != null ? settings.SlotsPerExpansion : 0;
+    public bool CanExpand => NextExpansionCost >= 0 && CubeWallet.CanAfford(NextExpansionCost);
+
+    // 보유 블록 수. 최대 칸과 비교하는 개수로, 창고 슬롯, 가방, 병합 칸에 있는 블록을 모두 센다. (🎒 인벤토리 2장)
+    // 병합 칸을 빼고 세면 병합 칸에 올린 사이 드롭으로 창고가 차서, 병합 칸의 블록이 돌아올 자리가 없어진다.
+    public int HeldCount => BlockCount + BackpackBlockCount + MergeSlotBlockCount;
+    public int BackpackBlockCount => Backpack.Instance != null ? Backpack.Instance.HeldBlockCount : 0;
+    public int MergeSlotBlockCount => MergeSlot.TotalHeldBlockCount;
     // 가득 차 있으면 드롭 블록을 자동 분해한다. 불러온 블록 때문에 최대 칸을 넘은 상태도 가득 찬 것으로 본다.
     public bool IsFull => HeldCount >= Capacity;
+
+    // 큐브를 써서 인벤토리를 한 번 확장한다. 최대로 확장했거나 큐브가 모자라면 아무것도 바꾸지 않고 false를 반환한다.
+    // 큐브가 줄면 RoundManager가 저장한다.
+    public bool TryExpand()
+    {
+        int cost = NextExpansionCost;
+        if (cost < 0 || !CubeWallet.CanAfford(cost))
+        {
+            return false;
+        }
+
+        // 저장된 횟수가 최대를 넘어 잘려 있던 경우에도 적용 중인 횟수 + 1로 맞춘다.
+        InventoryExpansion.Load(ExpansionCount);
+        InventoryExpansion.Increase();
+        CubeWallet.TrySpend(cost);
+        return true;
+    }
     public bool IsSelecting { get; private set; }
 
     // 슬롯 순서대로의 블록 목록. 드래그 중이라 슬롯에서 빠져 있는 블록도 포함한다.

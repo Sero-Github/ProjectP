@@ -306,6 +306,9 @@ public abstract class BlockGrid : MonoBehaviour, IBlockDropTarget
         return block != null;
     }
 
+    // 배치한 블록 수. 드래그로 들어 올린 블록도 아직 이 그리드의 블록으로 센다.
+    public int HeldBlockCount => placedBlocks.Count + (detachedBlock != null ? 1 : 0);
+
     // 드래그 중인 블록의 코어 조각이 놓인 칸을 기준으로 배치한다.
     // 포인터 위치가 아니라 실제 그려진 조각 위치를 쓰기 때문에, 보이는 모양 그대로 칸에 들어간다.
     public virtual bool TryAccept(Block block, PointerEventData eventData)
