@@ -1,10 +1,15 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 창고. ScrollRect의 Content에 붙인다.
-// 블록마다 슬롯을 하나씩 만들어 가로 columns칸 격자로 배치하고, 행 수에 맞춰 Content 높이를 늘린다.
+// 창고(인벤토리). ScrollRect의 Content에 붙인다. 🎒 인벤토리 문서를 따른다.
+// 블록마다 슬롯(StorageSlot)을 하나씩 만들어 가로 columns칸 격자로 배치하고, 행 수에 맞춰 Content 높이를 늘린다.
+// - 최대 칸(Capacity)은 새로 얻는 블록에만 적용한다. 창고가 가득 차 있으면 드롭 블록은 BlockDropper가 자동 분해한다.
+//   가방이나 병합 칸에서 되돌리는 블록, 저장 파일에서 불러온 블록은 최대 칸을 넘어도 받는다. 이미 가진 블록을 임의로 없애지 않기 위해서다.
+//   이때는 플레이어가 직접 분해해 칸에 여유가 생길 때까지 드롭 블록이 자동 분해된다.
+// - 분해 화면에서는 선택 모드가 된다. 블록을 드래그로 옮기는 대신 슬롯을 클릭해 분해할 블록을 고르고, 드래그는 스크롤로 넘긴다.
 [RequireComponent(typeof(RectTransform))]
 public class Storage : MonoBehaviour, IBlockDropTarget
 {
@@ -18,22 +23,54 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     [SerializeField] private float slotOutlineThickness = 3f;
     [SerializeField] private Color slotOutlineColor = new Color(0f, 0f, 0f, 0.6f);
     [SerializeField] private Color slotFillColor = new Color(1f, 1f, 1f, 0.3f);
+
+    [Header("최대 칸")]
+    [Tooltip("확장하지 않은 창고의 최대 칸 수. 🎒 인벤토리 문서 기준 50칸입니다.")]
+    [Min(0)]
+    [SerializeField] private int baseCapacity = 50;
+
+    [Header("분해 선택")]
+    [SerializeField] private Color selectedOutlineColor = new Color(0.86f, 0.27f, 0.27f, 1f);
+    [SerializeField] private Color selectedFillColor = new Color(1f, 0.82f, 0.82f, 0.8f);
+
     private RectTransform dropArea;
+    private ScrollRect scrollRect;
 
     private RectTransform rectTransform;
-    private readonly List<RectTransform> slots = new List<RectTransform>();
-    private readonly Dictionary<Block, RectTransform> slotByBlock = new Dictionary<Block, RectTransform>();
+    private readonly List<StorageSlot> slots = new List<StorageSlot>();
+    private readonly Dictionary<Block, StorageSlot> slotByBlock = new Dictionary<Block, StorageSlot>();
 
     private Block detachedBlock;
 
+    // 블록이 들어오거나 빠질 때 호출된다.
+    public event Action BlocksChanged;
+    // 블록이 창고를 떠났을 때(다른 곳으로 옮기거나 분해) 호출된다.
+    public event Action<Block> BlockRemoved;
+    // 선택 모드에서 블록이 든 슬롯을 클릭했을 때 호출된다.
+    public event Action<Block> BlockClicked;
+
     public RectTransform RectTransform => rectTransform;
     public int BlockCount => slots.Count;
+    public int Capacity => baseCapacity;
+    // 최대 칸과 비교하는 개수. 병합 칸에 올려 둔 블록도 센다.
+    // 빼고 세면 병합 칸에 올린 사이 드롭으로 창고가 차서, 병합 칸의 블록이 돌아올 자리가 없어진다.
+    public int HeldCount => BlockCount + MergeSlot.HeldBlockCount;
+    // 가득 차 있으면 드롭 블록을 자동 분해한다. 불러온 블록 때문에 최대 칸을 넘은 상태도 가득 찬 것으로 본다.
+    public bool IsFull => HeldCount >= Capacity;
+    public bool IsSelecting { get; private set; }
 
     // 슬롯 순서대로의 블록 목록. 드래그 중이라 슬롯에서 빠져 있는 블록도 포함한다.
     public List<Block> GetBlocks()
     {
-        var blocks = new List<Block>(slotByBlock.Keys);
-        blocks.Sort((a, b) => slots.IndexOf(slotByBlock[a]).CompareTo(slots.IndexOf(slotByBlock[b])));
+        var blocks = new List<Block>(slots.Count);
+        foreach (var slot in slots)
+        {
+            if (slot.Block != null)
+            {
+                blocks.Add(slot.Block);
+            }
+        }
+
         return blocks;
     }
 
@@ -54,10 +91,10 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         }
 
         rectTransform = (RectTransform)transform;
+        scrollRect = GetComponentInParent<ScrollRect>(true);
 
         if (dropArea == null)
         {
-            ScrollRect scrollRect = GetComponentInParent<ScrollRect>(true);
             dropArea = scrollRect != null ? (RectTransform)scrollRect.transform : rectTransform;
         }
     }
@@ -96,27 +133,30 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         return RectTransformUtility.RectangleContainsScreenPoint(dropArea, screenPoint, camera);
     }
 
+    // 최대 칸과 관계없이 블록을 넣는다. 드롭 블록의 최대 칸 검사는 BlockDropper가 맡는다.
     public void AddBlock(Block block)
     {
         EnsureInitialized();
 
-        RectTransform slot = CreateSlot();
+        StorageSlot slot = CreateSlot();
         slots.Add(slot);
         slotByBlock[block] = slot;
+        slot.Block = block;
 
         PutInSlot(block, slot);
         Relayout();
+        BlocksChanged?.Invoke();
     }
 
     // 블록의 슬롯을 없애고 남은 슬롯을 앞으로 당긴다. 블록 자체의 처리(이동/파괴)는 호출자가 맡는다.
     public void RemoveBlock(Block block)
     {
-        if (!slotByBlock.TryGetValue(block, out RectTransform slot))
+        if (!slotByBlock.TryGetValue(block, out StorageSlot slot))
         {
             return;
         }
 
-        if (block.transform.parent == slot)
+        if (block.transform.parent == slot.transform)
         {
             block.transform.SetParent(rectTransform, false);
         }
@@ -131,11 +171,68 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         }
 
         Relayout();
+        BlockRemoved?.Invoke(block);
+        BlocksChanged?.Invoke();
     }
 
-    private void PutInSlot(Block block, RectTransform slot)
+    // 선택 모드를 켜고 끈다. 끄면 선택 표시를 모두 지운다. 선택 목록은 BlockDisassemblePanel이 가진다.
+    public void SetSelecting(bool selecting)
     {
-        block.transform.SetParent(slot, false);
+        IsSelecting = selecting;
+
+        if (!selecting)
+        {
+            foreach (var slot in slots)
+            {
+                slot.SetColors(slotOutlineColor, slotFillColor);
+            }
+        }
+    }
+
+    public void SetSelected(Block block, bool selected)
+    {
+        if (block == null || !slotByBlock.TryGetValue(block, out StorageSlot slot))
+        {
+            return;
+        }
+
+        if (selected)
+        {
+            slot.SetColors(selectedOutlineColor, selectedFillColor);
+        }
+        else
+        {
+            slot.SetColors(slotOutlineColor, slotFillColor);
+        }
+    }
+
+    public void NotifySlotClicked(StorageSlot slot)
+    {
+        if (IsSelecting && slot.Block != null)
+        {
+            BlockClicked?.Invoke(slot.Block);
+        }
+    }
+
+    // 선택 모드에서 블록을 드래그하면 블록을 옮기지 않고 창고를 스크롤한다. Block.OnBeginDrag에서 부른다.
+    // 드래그 대상을 ScrollRect로 바꾸면 이후 드래그 이벤트는 ScrollRect가 받는다.
+    public void ForwardDragToScroll(PointerEventData eventData)
+    {
+        if (scrollRect == null)
+        {
+            eventData.pointerDrag = null;
+            return;
+        }
+
+        GameObject target = scrollRect.gameObject;
+        eventData.pointerDrag = target;
+        ExecuteEvents.Execute(target, eventData, ExecuteEvents.initializePotentialDrag);
+        ExecuteEvents.Execute(target, eventData, ExecuteEvents.beginDragHandler);
+    }
+
+    private void PutInSlot(Block block, StorageSlot slot)
+    {
+        block.transform.SetParent(slot.transform, false);
         block.ResetLayoutToCenter();
 
         float scale = pieceDisplaySize / Block.PieceUnit;
@@ -145,23 +242,24 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         block.AttachTo(this);
     }
 
-    private RectTransform CreateSlot()
+    private StorageSlot CreateSlot()
     {
-        var go = new GameObject("Slot", typeof(RectTransform), typeof(Image));
-        var slot = (RectTransform)go.transform;
-        slot.SetParent(rectTransform, false);
-        slot.anchorMin = new Vector2(0f, 1f);
-        slot.anchorMax = new Vector2(0f, 1f);
-        slot.pivot = new Vector2(0f, 1f);
-        slot.sizeDelta = new Vector2(slotLength, slotLength);
+        var go = new GameObject("Slot", typeof(RectTransform), typeof(Image), typeof(StorageSlot));
+        var slotRect = (RectTransform)go.transform;
+        slotRect.SetParent(rectTransform, false);
+        slotRect.anchorMin = new Vector2(0f, 1f);
+        slotRect.anchorMax = new Vector2(0f, 1f);
+        slotRect.pivot = new Vector2(0f, 1f);
+        slotRect.sizeDelta = new Vector2(slotLength, slotLength);
 
+        // 블록 사이 여백을 눌러도 슬롯 클릭이 되도록 테두리 이미지는 raycast를 받는다.
         var outline = go.GetComponent<Image>();
         outline.color = slotOutlineColor;
-        outline.raycastTarget = false;
+        outline.raycastTarget = true;
 
         var fillGo = new GameObject("fill", typeof(RectTransform), typeof(Image));
         var fillRect = (RectTransform)fillGo.transform;
-        fillRect.SetParent(slot, false);
+        fillRect.SetParent(slotRect, false);
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
         fillRect.sizeDelta = new Vector2(-slotOutlineThickness * 2f, -slotOutlineThickness * 2f);
@@ -170,6 +268,8 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         fill.color = slotFillColor;
         fill.raycastTarget = false;
 
+        var slot = go.GetComponent<StorageSlot>();
+        slot.Initialize(this, outline, fill);
         return slot;
     }
 
@@ -181,7 +281,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
             int column = i % columns;
             int row = i / columns;
 
-            slots[i].anchoredPosition = new Vector2(
+            slots[i].RectTransform.anchoredPosition = new Vector2(
                 padding + column * (slotLength + spacing),
                 -(padding + row * (slotLength + spacing)));
         }
@@ -223,7 +323,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
             return;
         }
 
-        if (slotByBlock.TryGetValue(block, out RectTransform slot))
+        if (slotByBlock.TryGetValue(block, out StorageSlot slot))
         {
             PutInSlot(block, slot);
         }

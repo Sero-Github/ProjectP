@@ -3,14 +3,27 @@ using UnityEngine;
 
 namespace ProjectP.Game
 {
+    // 인벤토리 화면 전환. 오른쪽 위 패널 자리에 가방, 병합, 분해 화면 중 하나를 띄운다.
+    // 지금 띄운 화면의 버튼은 숨긴다. 분해 화면은 아래 스킬 패널 자리까지 쓰므로 스킬 패널도 숨긴다.
     public class UIManager : MonoBehaviour
     {
+        private enum InventoryScreen
+        {
+            Backpack,
+            Merge,
+            Disassemble,
+        }
+
         public static UIManager Instance { get; private set; }
 
         [SerializeField] private GameObject inventoryPanel;
         [SerializeField] private GameObject backpackPanel;
         [SerializeField] private GameObject mergePanel;
         [SerializeField] private GameObject mergeButton;
+        [SerializeField] private GameObject disassemblePanel;
+        [SerializeField] private GameObject disassembleButton;
+        [Tooltip("분해 화면에서는 숨기고, 분해 패널이 이 자리까지 늘어난다.")]
+        [SerializeField] private GameObject skillPanel;
 
         private void Awake()
         {
@@ -20,27 +33,54 @@ namespace ProjectP.Game
         public void OnClickBackpack()
         {
             inventoryPanel.SetActive(true);
-            mergePanel.SetActive(false);
-            backpackPanel.SetActive(true);
+            Show(InventoryScreen.Backpack);
         }
 
         public void OnClickBack()
         {
-            if (mergePanel.activeInHierarchy) {
-                mergePanel.SetActive(false);
-                mergeButton.SetActive(true);
-                backpackPanel.SetActive(true);
-            } 
-            else {
+            bool inSubScreen = mergePanel.activeInHierarchy
+                || (disassemblePanel != null && disassemblePanel.activeInHierarchy);
+
+            if (inSubScreen)
+            {
+                Show(InventoryScreen.Backpack);
+            }
+            else
+            {
                 inventoryPanel.SetActive(false);
             }
         }
 
         public void OnClickMerge()
         {
-            backpackPanel.SetActive(false);
-            mergePanel.SetActive(true);
-            mergeButton.SetActive(false);
+            Show(InventoryScreen.Merge);
+        }
+
+        public void OnClickDisassemble()
+        {
+            Show(InventoryScreen.Disassemble);
+        }
+
+        private void Show(InventoryScreen screen)
+        {
+            // 분해 화면이 꺼질 때 선택을 지우므로, 켜는 화면보다 먼저 끈다.
+            if (disassemblePanel != null)
+            {
+                disassemblePanel.SetActive(screen == InventoryScreen.Disassemble);
+            }
+
+            mergePanel.SetActive(screen == InventoryScreen.Merge);
+            backpackPanel.SetActive(screen == InventoryScreen.Backpack);
+            if (skillPanel != null)
+            {
+                skillPanel.SetActive(screen != InventoryScreen.Disassemble);
+            }
+
+            mergeButton.SetActive(screen != InventoryScreen.Merge);
+            if (disassembleButton != null)
+            {
+                disassembleButton.SetActive(screen != InventoryScreen.Disassemble);
+            }
         }
     }
 }

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 // 모든 블록(스탯, 스킬, 액티브)이 공통으로 가지는 정보와 동작. 🧱 블록 문서 2장을 따른다.
 // 종류마다 다른 정보와 규칙은 StatBlock, SkillBlock, ActiveSkillBlock이 가진다.
 // 프리팹에는 붙이지 않으며, BlockManager가 빈 오브젝트에 종류에 맞는 클래스를 붙이고 Build로 조각을 조립한다.
-public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
 {
     // 병합 조건 중 블록 종류에 따라 다른 조건이 맞지 않는 이유. 메시지 문구는 MergeResultSlot이 가진다.
     public enum MergeMismatch
@@ -88,8 +88,38 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         RefreshRootCanvas();
     }
 
+    // 블록 위에 마우스를 올리면 블록 설명 창을 띄운다. 조각에서 올라온 이벤트도 여기서 받는다.
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (eventData.dragging)
+        {
+            return;
+        }
+
+        BlockTooltip.Show(this);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        BlockTooltip.Hide(this);
+    }
+
+    private void OnDisable()
+    {
+        BlockTooltip.Hide(this);
+    }
+
     public void OnBeginDrag(PointerEventData eventData)
     {
+        BlockTooltip.Hide(this);
+
+        // 분해 화면에서는 창고 블록을 옮기지 않고, 드래그를 창고 스크롤로 넘긴다.
+        if (currentTarget is Storage storage && storage.IsSelecting)
+        {
+            storage.ForwardDragToScroll(eventData);
+            return;
+        }
+
         // 비활성 계층으로 옮겨진 동안에는 OnTransformParentChanged를 받지 못했을 수 있다.
         RefreshRootCanvas();
 

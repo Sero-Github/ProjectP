@@ -14,6 +14,8 @@ public class SaveData
     public int bestRound;
     // 보스(마지막 라운드)를 한 번이라도 처치한 스테이지. 최초 처치 보상은 한 번만 준다.
     public List<int> bossClearedStages = new List<int>();
+    // 가지고 있는 큐브. 이 필드가 생기기 전 저장 파일은 0이다.
+    public int cubes;
     // 가지고 있는 블록(창고, 가방). 병합 슬롯에 올려 둔 블록은 창고에 있는 것으로 저장한다.
     public List<BlockSaveData> blocks = new List<BlockSaveData>();
 

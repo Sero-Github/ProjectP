@@ -1,10 +1,58 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 // 병합 화면의 블록 슬롯. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
 // 블록이 들어오거나 빠지면 BlockGrid.Changed가 호출되어 병합 결과 미리보기가 갱신된다.
+// 병합 화면을 닫아도 올려 둔 블록은 남아 있으며, 창고 최대 칸을 셀 때 창고 블록으로 함께 센다(Storage.HeldCount).
 public class MergeSlot : BlockGrid
 {
+    // 초기화된 병합 슬롯. 병합 화면이 꺼져 있어도 블록이 남아 있을 수 있어 OnEnable이 아니라 초기화 때 등록한다.
+    private static readonly HashSet<MergeSlot> instances = new HashSet<MergeSlot>();
+
+    // 병합 슬롯에 올려 두었거나 드래그로 들어 올린 블록 수.
+    public static int HeldBlockCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (var slot in instances)
+            {
+                if (slot == null)
+                {
+                    continue;
+                }
+
+                if (slot.Block != null)
+                {
+                    count++;
+                }
+                else if (slot.TryGetDetachedBlock(out _, out _))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        instances.Clear();
+    }
+
+    protected override void OnInitialized()
+    {
+        instances.Add(this);
+    }
+
+    private void OnDestroy()
+    {
+        instances.Remove(this);
+    }
+
     public Block Block
     {
         get
