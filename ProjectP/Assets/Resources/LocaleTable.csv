@@ -96,3 +96,9 @@ UI_HELD_BLOCKS_TITLE,보유 블록,
 UI_INVENTORY,인벤토리,
 UI_MERGE_SLOT,병합 칸,
 UI_COUNT,{0:N0}개,{0} 개수
+
+# 가방 탭과 레벨업
+UI_BACKPACK_TAB,가방 {0},{0} 가방 번호(1부터)
+UI_BACKPACK_LEVEL_UP,가방 레벨업 <size=75%>Lv.{0} → {1}</size>,{0} 지금 레벨 {1} 다음 레벨
+UI_BACKPACK_LEVEL_MAX,최대 레벨,BackpackLevelUpButton
+SYSTEM_BACKPACK_LEVEL_UP_CONFIRM,큐브 {0:N0}개를 사용해 가방 레벨을 올리시겠습니까?,{0} 필요 큐브

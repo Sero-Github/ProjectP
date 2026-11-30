@@ -232,7 +232,8 @@ public class BlockManager : MonoBehaviour
 
     public IReadOnlyList<Block> GetBlocksInBag()
     {
-        return Backpack.Instance != null ? Backpack.Instance.RectTransform.GetComponentsInChildren<Block>() : Array.Empty<Block>();
+        // 꺼진 탭의 가방 블록도 포함한다.
+        return Backpack.GetAllPlacedBlocks();
     }
 
     public IReadOnlyList<Block> GetBlocksInStorage()

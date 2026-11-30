@@ -35,8 +35,10 @@ public class BlockSaveData
     // 가방에 배치되어 있으면 true이며, cell은 코어 조각이 놓인 가방 칸이다. false면 창고에 있다.
     public bool inBackpack;
     public Vector2Int cell;
+    // 배치된 가방 번호(0부터). 이 필드가 생기기 전 저장 파일은 0(1번 가방)이다.
+    public int bagIndex;
 
-    public static BlockSaveData From(Block block, bool inBackpack, Vector2Int cell)
+    public static BlockSaveData From(Block block, bool inBackpack, Vector2Int cell, int bagIndex = 0)
     {
         var data = new BlockSaveData
         {
@@ -48,6 +50,7 @@ public class BlockSaveData
             pieces = new List<Vector2Int>(block.GetPieceOffsets()),
             inBackpack = inBackpack,
             cell = cell,
+            bagIndex = bagIndex,
         };
         block.WriteKindData(data);
         return data;

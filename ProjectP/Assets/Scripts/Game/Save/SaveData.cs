@@ -19,6 +19,8 @@ public class SaveData
     public int cubes;
     // 인벤토리 확장 횟수. 이 필드가 생기기 전 저장 파일은 0(확장 안 함)이다.
     public int inventoryExpansions;
+    // 가방 레벨. 이 필드가 생기기 전 저장 파일은 0이며 1레벨로 읽는다.
+    public int bagLevel;
     // 가지고 있는 블록(창고, 가방). 병합 슬롯에 올려 둔 블록은 창고에 있는 것으로 저장한다.
     public List<BlockSaveData> blocks = new List<BlockSaveData>();
 

@@ -5,6 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // 칸 단위로 블록을 배치하는 그리드 공통 로직. 가방과 병합 슬롯이 상속한다.
+// 상속한 클래스는 IsCellUsable로 쓸 수 없는 칸(가방의 잠긴 칸)을 정하고, GetCellColors로 그 칸의 색을 정할 수 있다.
 // 칸 좌표 계산은 RectTransform의 rect 중심을 기준으로 하므로 pivot/anchor 설정과 무관하게 동작한다.
 [RequireComponent(typeof(RectTransform))]
 public abstract class BlockGrid : MonoBehaviour, IBlockDropTarget
@@ -99,6 +100,7 @@ public abstract class BlockGrid : MonoBehaviour, IBlockDropTarget
         }
 
         RefreshLayout();
+        RefreshCellColors();
     }
 
     private RectTransform CreateCellImage(string name, Color color)
@@ -170,7 +172,40 @@ public abstract class BlockGrid : MonoBehaviour, IBlockDropTarget
 
     public bool IsCellFree(Vector2Int cell)
     {
-        return IsInBounds(cell) && !occupied[cell.x, cell.y];
+        return IsInBounds(cell) && IsCellUsable(cell) && !occupied[cell.x, cell.y];
+    }
+
+    // 블록을 놓을 수 있는 칸인지. 가방은 해금되지 않은 칸을 막는다. 기본은 모든 칸을 쓸 수 있다.
+    public virtual bool IsCellUsable(Vector2Int cell)
+    {
+        return true;
+    }
+
+    // 칸 테두리와 바탕 색. 가방은 잠긴 칸을 다른 색으로 칠한다.
+    protected virtual void GetCellColors(Vector2Int cell, out Color outline, out Color fill)
+    {
+        outline = cellOutlineColor;
+        fill = cellFillColor;
+    }
+
+    // 칸 색을 다시 칠한다. 쓸 수 있는 칸이 바뀌었을 때 부른다.
+    protected void RefreshCellColors()
+    {
+        if (occupied == null)
+        {
+            return;
+        }
+
+        for (int y = 0; y < rows; y++)
+        {
+            for (int x = 0; x < columns; x++)
+            {
+                int index = y * columns + x;
+                GetCellColors(new Vector2Int(x, y), out Color outline, out Color fill);
+                cellOutlines[index].GetComponent<Image>().color = outline;
+                cellFills[index].GetComponent<Image>().color = fill;
+            }
+        }
     }
 
     // anchor가 중앙(0.5, 0.5)인 자식 기준의 칸 중심 위치. 격자는 rect 중앙에 정렬된다.

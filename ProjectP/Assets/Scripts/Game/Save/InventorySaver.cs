@@ -3,6 +3,7 @@ using UnityEngine;
 
 // 가지고 있는 블록(창고, 가방, 병합 슬롯)을 SaveData에 담고, 저장된 블록을 다시 만들어 배치한다.
 // 인벤토리 패널이 꺼져 있으면 가방과 창고의 Instance가 아직 없으므로 비활성 오브젝트까지 찾는다.
+// 가방은 여러 개(최대 3개)이며, 블록마다 가방 번호(bagIndex)와 칸을 저장한다.
 public static class InventorySaver
 {
     public static void Capture(SaveData save)
@@ -15,26 +16,25 @@ public static class InventorySaver
         save.blocks.Clear();
         var added = new HashSet<Block>();
 
-        void Add(Block block, bool inBackpack, Vector2Int cell)
+        void Add(Block block, bool inBackpack, Vector2Int cell, int bagIndex = 0)
         {
             if (block != null && added.Add(block))
             {
-                save.blocks.Add(BlockSaveData.From(block, inBackpack, cell));
+                save.blocks.Add(BlockSaveData.From(block, inBackpack, cell, bagIndex));
             }
         }
 
-        // 드래그로 들어 올린 블록은 원래 칸에 있는 것으로 저장한다.
-        Backpack backpack = FindBackpack();
-        if (backpack != null)
+        // 모든 가방(꺼진 탭 포함). 드래그로 들어 올린 블록은 원래 칸에 있는 것으로 저장한다.
+        foreach (var backpack in Backpack.All)
         {
             foreach (var pair in backpack.PlacedBlocks)
             {
-                Add(pair.Key, true, pair.Value);
+                Add(pair.Key, true, pair.Value, backpack.BagIndex);
             }
 
             if (backpack.TryGetDetachedBlock(out Block detached, out Vector2Int detachedCell))
             {
-                Add(detached, true, detachedCell);
+                Add(detached, true, detachedCell, backpack.BagIndex);
             }
         }
 
@@ -77,7 +77,8 @@ public static class InventorySaver
             return;
         }
 
-        Backpack backpack = FindBackpack();
+        // 가방 레벨(BackpackLevel)을 먼저 불러와야 가방마다 해금 크기가 맞게 적용된다.
+        List<Backpack> backpacks = Backpack.FindAllInScene();
         Storage storage = FindStorage();
 
         foreach (var data in save.blocks)
@@ -90,13 +91,15 @@ public static class InventorySaver
 
             if (data.inBackpack)
             {
+                Backpack backpack = backpacks.Find(b => b.BagIndex == data.bagIndex);
                 if (backpack != null && backpack.CanPlaceBlock(block, data.cell))
                 {
                     backpack.PlaceBlock(block, data.cell);
                     continue;
                 }
 
-                Debug.LogWarning($"저장된 블록을 가방 {data.cell} 칸에 놓을 수 없어 창고로 옮깁니다.");
+                // 열리지 않은 가방이거나 잠긴 칸에 걸치면(예: 4×4 가방 시절의 저장 파일) 창고로 보낸다.
+                Debug.LogWarning($"저장된 블록을 가방 {data.bagIndex + 1}의 {data.cell} 칸에 놓을 수 없어 창고로 옮깁니다.");
             }
 
             if (storage != null)
@@ -109,11 +112,6 @@ public static class InventorySaver
                 Object.Destroy(block.gameObject);
             }
         }
-    }
-
-    private static Backpack FindBackpack()
-    {
-        return Backpack.Instance != null ? Backpack.Instance : Object.FindFirstObjectByType<Backpack>(FindObjectsInactive.Include);
     }
 
     private static Storage FindStorage()

@@ -23,7 +23,7 @@ public static class BackpackDebugLog
         blocks.Sort((a, b) => a.Value.y != b.Value.y ? a.Value.y.CompareTo(b.Value.y) : a.Value.x.CompareTo(b.Value.x));
 
         var builder = new StringBuilder();
-        builder.Append($"[가방] 블록 {blocks.Count}개 (Frame {Time.frameCount})");
+        builder.Append($"[가방 {backpack.BagIndex + 1}] 블록 {blocks.Count}개 (Frame {Time.frameCount})");
 
         for (int i = 0; i < blocks.Count; i++)
         {

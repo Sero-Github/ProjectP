@@ -1,10 +1,11 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ProjectP.Game
 {
     // 인벤토리 화면 전환. 오른쪽 위 패널 자리에 가방, 병합, 분해 화면 중 하나를 띄운다.
-    // 지금 띄운 화면의 버튼은 숨긴다. 분해 화면은 아래 스킬 패널 자리까지 쓰므로 스킬 패널도 숨긴다.
+    // 지금 띄운 화면의 버튼은 꺼서 누를 수 없게 한다. 분해 화면은 아래 스킬 패널 자리까지 쓰므로 스킬 패널도 숨긴다.
     public class UIManager : MonoBehaviour
     {
         private enum InventoryScreen
@@ -76,10 +77,22 @@ namespace ProjectP.Game
                 skillPanel.SetActive(screen != InventoryScreen.Disassemble);
             }
 
-            mergeButton.SetActive(screen != InventoryScreen.Merge);
-            if (disassembleButton != null)
+            SetButtonInteractable(mergeButton, screen != InventoryScreen.Merge);
+            SetButtonInteractable(disassembleButton, screen != InventoryScreen.Disassemble);
+        }
+
+        // 지금 화면을 여는 버튼은 숨기지 않고 꺼 둔다. 숨기면 왼쪽 버튼 줄에 빈자리가 생겨 어색하다.
+        private static void SetButtonInteractable(GameObject buttonObject, bool interactable)
+        {
+            if (buttonObject == null)
             {
-                disassembleButton.SetActive(screen != InventoryScreen.Disassemble);
+                return;
+            }
+
+            buttonObject.SetActive(true);
+            if (buttonObject.TryGetComponent(out Button button))
+            {
+                button.interactable = interactable;
             }
         }
     }

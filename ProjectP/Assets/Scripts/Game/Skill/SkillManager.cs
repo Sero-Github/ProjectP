@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 가방에 배치된 블록으로 얻는 스탯, 스킬, 속성 상태를 한 곳에서 가진다.
+// 모든 가방에 배치된 블록으로 얻는 스탯, 스킬, 속성 상태를 한 곳에서 가진다.
 // 블록 조합이 바뀔 때마다 상태를 새로 만들며, 플레이어와 공격 스킬은 이 값을 참조만 한다.
 // 인벤토리 패널은 꺼져 있을 수 있으므로 항상 켜진 오브젝트에 붙인다.
 public class SkillManager : MonoBehaviour
@@ -61,10 +61,7 @@ public class SkillManager : MonoBehaviour
     private void Start()
     {
         // 구독 전에 가방이 채워진 경우를 반영한다.
-        if (Backpack.Instance != null)
-        {
-            Rebuild(Backpack.Instance);
-        }
+        Rebuild(null);
     }
 
     private void OnDestroy()
@@ -89,14 +86,16 @@ public class SkillManager : MonoBehaviour
         return settings != null ? settings.StatData : null;
     }
 
-    private void Rebuild(Backpack backpack)
+    // 어느 가방이 바뀌어도 모든 가방(꺼진 탭 포함)의 블록으로 다시 계산한다. changed는 쓰지 않는다.
+    private void Rebuild(Backpack changed)
     {
-        Stats = new BlockStatTotals(backpack.PlacedBlocks.Keys, GetStatData());
+        List<Block> blocks = Backpack.GetAllPlacedBlocks();
+        Stats = new BlockStatTotals(blocks, GetStatData());
 
         skills.Clear();
         elements.Clear();
 
-        foreach (var block in backpack.PlacedBlocks.Keys)
+        foreach (var block in blocks)
         {
             if (block is not SkillBlock skillBlock)
             {
