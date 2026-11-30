@@ -7,7 +7,7 @@ using UnityEngine;
 // 인벤토리 패널은 꺼져 있을 수 있으므로 항상 켜진 오브젝트에 붙인다.
 public class SkillManager : MonoBehaviour
 {
-    // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 스킬 점수 합계.
+    // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 스킬 점수. 스킬 점수는 해당 블록들의 블록 점수(강화 반영) 합이다.
     public class SkillState
     {
         public SkillState(SkillType skill, Element element)
@@ -81,37 +81,45 @@ public class SkillManager : MonoBehaviour
         return state != null ? state.Score : 0;
     }
 
+    // 스탯 계수 표. 씬에 따로 연결하지 않고 BlockManager의 블록 설정에서 가져온다. 없으면 null이며 기본 계수로 계산한다.
+    private static BlockStatData GetStatData()
+    {
+        BlockManager blockManager = BlockManager.Instance;
+        BlockSettings settings = blockManager != null ? blockManager.Settings : null;
+        return settings != null ? settings.StatData : null;
+    }
+
     private void Rebuild(Backpack backpack)
     {
-        Stats = new BlockStatTotals(backpack.PlacedBlocks.Keys);
+        Stats = new BlockStatTotals(backpack.PlacedBlocks.Keys, GetStatData());
 
         skills.Clear();
         elements.Clear();
 
         foreach (var block in backpack.PlacedBlocks.Keys)
         {
-            if (block == null || !block.HasSkill)
+            if (block is not SkillBlock skillBlock)
             {
                 continue;
             }
 
-            if (!elements.Contains(block.Element))
+            if (!elements.Contains(skillBlock.Element))
             {
-                elements.Add(block.Element);
+                elements.Add(skillBlock.Element);
             }
 
-            if (block.Skill == SkillType.None)
+            if (skillBlock.Skill == SkillType.None)
             {
                 continue;
             }
 
-            SkillState state = FindSkill(block.Skill, block.Element);
+            SkillState state = FindSkill(skillBlock.Skill, skillBlock.Element);
             if (state == null)
             {
-                state = new SkillState(block.Skill, block.Element);
+                state = new SkillState(skillBlock.Skill, skillBlock.Element);
                 skills.Add(state);
             }
-            state.Add(block.SkillScore);
+            state.Add(skillBlock.Score);
         }
 
         skills.Sort((a, b) => a.Skill != b.Skill ? a.Skill.CompareTo(b.Skill) : a.Element.CompareTo(b.Element));
