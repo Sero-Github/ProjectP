@@ -4,8 +4,10 @@ using UnityEngine;
 
 // 스테이지, 라운드 진행. 🏰 스테이지 문서 2, 4, 5를 따른다.
 // - 라운드마다 CSV의 몬스터를 roundDuration초 동안 모두 소환하고, 다 소환한 뒤 모든 몬스터를 처치하면 승리한다.
-// - 승리하면 다음 라운드(없으면 다음 스테이지 첫 라운드)로, 사망하면 이전 라운드(없으면 이전 스테이지 마지막 라운드)로 간다.
-// - 라운드가 끝날 때마다(승리, 패배 모두) 다음에 시작할 라운드와 가지고 있는 블록(창고, 가방 배치)을 자동 저장한다.
+// - 승리하면 다음 라운드(없으면 다음 스테이지 첫 라운드)로 가고, 처음 가는 라운드면 최고 도달 라운드로 기록한다.
+// - 사망하면 최고 도달 라운드의 이전 라운드(없으면 이전 스테이지 마지막 라운드)로 간다. 계속 사망해도 그보다 더 밀려나지 않는다.
+//   (문서 5의 "현재 이전 라운드"를 바꾼 규칙. Develop Document/history/2026-11-30 패배 시 라운드 이동 변경.md)
+// - 라운드가 끝날 때마다(승리, 패배 모두) 다음에 시작할 라운드, 최고 도달 라운드, 가지고 있는 블록(창고, 가방 배치)을 자동 저장한다.
 // - 라운드를 시작할 때마다 플레이어 체력을 가득 채운다. 사망해 사라진 플레이어는 defeatDelay초 뒤 이때 다시 나타난다.
 public class RoundManager : MonoBehaviour
 {
@@ -111,6 +113,9 @@ public class RoundManager : MonoBehaviour
             CurrentRound = table.GetFirstRound(CurrentStage);
         }
 
+        // 최고 도달 라운드가 없는 예전 저장 파일은 현재 라운드부터 기록한다.
+        UpdateBestRound();
+
         // 라운드를 시작하며 체력을 채우기 전에 가방을 채워야 블록 스탯(체력 등)이 반영된다.
         InventorySaver.Restore(save);
 
@@ -176,10 +181,11 @@ public class RoundManager : MonoBehaviour
         {
             CheckBossFirstClear(endedStage, endedRound);
             MoveToNextRound();
+            UpdateBestRound();
         }
         else
         {
-            MoveToPreviousRound();
+            MoveToDefeatDestination();
         }
 
         save.stage = CurrentStage;
@@ -237,21 +243,23 @@ public class RoundManager : MonoBehaviour
         }
     }
 
-    // 이전 라운드 -> 이전 스테이지 마지막 라운드 -> (첫 스테이지 첫 라운드면) 같은 라운드 반복
-    private void MoveToPreviousRound()
+    // 최고 도달 라운드의 이전 라운드로 간다. 규칙은 StageTable.GetDefeatDestination을 따른다.
+    private void MoveToDefeatDestination()
     {
-        int previousRound = table.GetPreviousRound(CurrentStage, CurrentRound);
-        if (previousRound > 0)
+        table.GetDefeatDestination(CurrentStage, CurrentRound, save.bestStage, save.bestRound, out int stage, out int round);
+        CurrentStage = stage;
+        CurrentRound = round;
+    }
+
+    // 현재 라운드가 최고 도달 라운드보다 앞서 있으면 갱신한다.
+    private void UpdateBestRound()
+    {
+        if (save.HasBest && StageTable.Compare(CurrentStage, CurrentRound, save.bestStage, save.bestRound) <= 0)
         {
-            CurrentRound = previousRound;
             return;
         }
 
-        int previousStage = table.GetPreviousStage(CurrentStage);
-        if (previousStage > 0)
-        {
-            CurrentStage = previousStage;
-            CurrentRound = table.GetLastRound(previousStage);
-        }
+        save.bestStage = CurrentStage;
+        save.bestRound = CurrentRound;
     }
 }

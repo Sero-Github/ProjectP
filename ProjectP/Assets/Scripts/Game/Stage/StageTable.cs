@@ -458,4 +458,47 @@ public class StageTable
 
         return previous;
     }
+
+    // (스테이지, 라운드) 순서 비교. a가 앞서면 음수, 같으면 0, 뒤면 양수이다.
+    public static int Compare(int stageA, int roundA, int stageB, int roundB)
+    {
+        return stageA != stageB ? stageA.CompareTo(stageB) : roundA.CompareTo(roundB);
+    }
+
+    // 이전 라운드 -> 이전 스테이지 마지막 라운드. 첫 스테이지 첫 라운드라 이전이 없으면 false이다.
+    public bool TryGetPrevious(int stage, int round, out int previousStage, out int previousRound)
+    {
+        previousStage = stage;
+        previousRound = GetPreviousRound(stage, round);
+        if (previousRound > 0)
+        {
+            return true;
+        }
+
+        previousStage = GetPreviousStage(stage);
+        previousRound = previousStage > 0 ? GetLastRound(previousStage) : 0;
+        return previousStage > 0;
+    }
+
+    // 사망했을 때 이동할 라운드. 🏰 스테이지 5의 "현재 이전 라운드"를 바꾼 규칙이다.
+    // (Develop Document/history/2026-11-30 패배 시 라운드 이동 변경.md)
+    // 최고 도달 라운드의 이전 라운드로 간다. 그래서 계속 사망해도 최고 도달 라운드보다 한 라운드 넘게 밀려나지 않는다.
+    // 이전 라운드가 없으면(첫 스테이지 첫 라운드) 최고 도달 라운드를 반복한다.
+    // 최고 도달 라운드가 표에 없으면(CSV 변경 등) 현재 라운드를 기준으로 한다.
+    public void GetDefeatDestination(int currentStage, int currentRound, int bestStage, int bestRound, out int stage, out int round)
+    {
+        int baseStage = currentStage;
+        int baseRound = currentRound;
+        if (Contains(bestStage, bestRound))
+        {
+            baseStage = bestStage;
+            baseRound = bestRound;
+        }
+
+        if (!TryGetPrevious(baseStage, baseRound, out stage, out round))
+        {
+            stage = baseStage;
+            round = baseRound;
+        }
+    }
 }
