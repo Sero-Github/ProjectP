@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// 병합 화면의 블록 슬롯. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
+// 병합 화면의 블록 슬롯. 즐겨찾기 블록은 받지 않는다. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
 // 블록이 들어오거나 빠지면 BlockGrid.Changed가 호출되어 병합 결과 미리보기가 갱신된다.
 // 병합 화면을 닫아도 올려 둔 블록은 남아 있으며, 창고 최대 칸을 셀 때 보유 블록으로 함께 센다(Storage.HeldCount).
 public class MergeSlot : BlockGrid
@@ -60,8 +60,15 @@ public class MergeSlot : BlockGrid
     // 블록의 코어 조각이 놓인 칸.
     public Vector2Int CoreCell => Block != null ? PlacedBlocks[Block] : default;
 
+    // 즐겨찾기 블록은 병합 재료로 쓸 수 없어 두 슬롯(병합할 블록, 소모 블록) 모두 받지 않는다.
+    // false를 반환하면 블록은 드래그를 시작한 곳(창고, 가방)으로 돌아간다.
     public override bool TryAccept(Block block, PointerEventData eventData)
     {
+        if (block.IsFavorite)
+        {
+            return false;
+        }
+
         Vector2Int cell = GetCellAtWorldPoint(block.CoreWorldPosition);
 
         Block existing = Block;

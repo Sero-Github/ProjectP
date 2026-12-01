@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // - 1개 이상 선택하면 분해 버튼이 켜지고, 누르면 선택한 블록을 한 번에 분해해 큐브를 지급한다.
 // - 선택에 액티브 블록이 있으면 확인 팝업(SYSTEM_ACTIVE_SKILL_CONSUME)에서 예를 골라야 분해한다. (✨ 액티브 스킬 4장)
 // - 다른 화면으로 가면(화면이 꺼지면) 선택을 초기화한다.
+// - 즐겨찾기 블록은 클릭이나 모두 선택으로 고를 수 없고, 선택한 블록을 즐겨찾기하면 선택에서 빠진다.
 // 드래그 선택과 필터는 이후 작업에서 추가한다.
 public class BlockDisassemblePanel : MonoBehaviour
 {
@@ -45,6 +46,7 @@ public class BlockDisassemblePanel : MonoBehaviour
         boundStorage.SetSelecting(true);
         boundStorage.BlockClicked += Toggle;
         boundStorage.BlockRemoved += OnBlockRemoved;
+        Block.FavoriteChanged += OnBlockFavoriteChanged;
         Refresh();
     }
 
@@ -54,6 +56,8 @@ public class BlockDisassemblePanel : MonoBehaviour
         {
             confirmPopup.Close();
         }
+
+        Block.FavoriteChanged -= OnBlockFavoriteChanged;
 
         if (boundStorage != null)
         {
@@ -67,7 +71,7 @@ public class BlockDisassemblePanel : MonoBehaviour
         boundStorage = null;
     }
 
-    // [모두 선택] 버튼: 창고의 모든 블록을 선택한다.
+    // [모두 선택] 버튼: 창고에서 즐겨찾기 블록을 뺀 모든 블록을 선택한다.
     public void OnClickSelectAll()
     {
         if (boundStorage == null)
@@ -121,7 +125,8 @@ public class BlockDisassemblePanel : MonoBehaviour
 
     private void Select(Block block, bool selected)
     {
-        if (block == null)
+        // 즐겨찾기 블록은 분해할 수 없으므로 고를 수 없다. 선택 해제는 막지 않는다.
+        if (block == null || (selected && block.IsFavorite))
         {
             return;
         }
@@ -159,6 +164,16 @@ public class BlockDisassemblePanel : MonoBehaviour
     {
         if (selection.Remove(block))
         {
+            Refresh();
+        }
+    }
+
+    // 분해 화면에서 선택해 둔 블록을 즐겨찾기하면 선택에서 뺀다.
+    private void OnBlockFavoriteChanged(Block block)
+    {
+        if (block.IsFavorite && selection.Contains(block))
+        {
+            Select(block, false);
             Refresh();
         }
     }

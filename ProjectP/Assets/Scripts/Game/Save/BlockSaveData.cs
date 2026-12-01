@@ -29,6 +29,9 @@ public class BlockSaveData
     // 이 필드가 없던 옛 저장 파일은 0으로 읽히며, BlockManager가 옛 값으로 바꿔 읽는다.
     public int baseScore;
     public int enhanceLevel;
+    // 즐겨찾기 여부. 이 필드가 없던 옛 저장 파일은 false로 읽힌다.
+    // 창고의 블록은 슬롯 순서대로 저장하므로, 즐겨찾기한 순서는 저장 순서로 유지된다.
+    public bool favorite;
     // 코어 칸을 (0,0)으로 하는 각 조각의 칸 오프셋. y는 아래쪽이 +이다.
     public List<Vector2Int> pieces = new List<Vector2Int>();
 
@@ -47,6 +50,7 @@ public class BlockSaveData
             mergeCount = block.MergeCount,
             baseScore = block.BaseScore,
             enhanceLevel = block.EnhanceLevel,
+            favorite = block.IsFavorite,
             pieces = new List<Vector2Int>(block.GetPieceOffsets()),
             inBackpack = inBackpack,
             cell = cell,

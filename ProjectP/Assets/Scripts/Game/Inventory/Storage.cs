@@ -10,6 +10,9 @@ using UnityEngine.UI;
 //   가방이나 병합 칸에서 되돌리는 블록, 저장 파일에서 불러온 블록은 최대 칸을 넘어도 받는다. 이미 가진 블록을 임의로 없애지 않기 위해서다.
 //   이때는 플레이어가 직접 분해해 칸에 여유가 생길 때까지 드롭 블록이 자동 분해된다.
 // - 분해 화면에서는 선택 모드가 된다. 블록을 드래그로 옮기는 대신 슬롯을 클릭해 분해할 블록을 고르고, 드래그는 스크롤로 넘긴다.
+//   즐겨찾기 블록은 분해할 수 없으므로 선택 모드에서 잠긴 색으로 보인다. 선택을 막는 것은 BlockDisassemblePanel이 맡는다.
+// - 즐겨찾기 블록은 앞쪽에 모아 둔다. 즐겨찾기 블록끼리는 즐겨찾기한 순서, 나머지는 들어온 순서이다.
+//   즐겨찾기를 켜면 즐겨찾기 묶음의 맨 뒤로, 끄면 즐겨찾기하지 않은 묶음의 맨 앞으로 바로 옮긴다.
 [RequireComponent(typeof(RectTransform))]
 public class Storage : MonoBehaviour, IBlockDropTarget
 {
@@ -31,6 +34,18 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     [Header("분해 선택")]
     [SerializeField] private Color selectedOutlineColor = new Color(0.86f, 0.27f, 0.27f, 1f);
     [SerializeField] private Color selectedFillColor = new Color(1f, 0.82f, 0.82f, 0.8f);
+    [Tooltip("분해할 수 없는 즐겨찾기 블록 슬롯의 색")]
+    [SerializeField] private Color lockedOutlineColor = new Color(0.3f, 0.3f, 0.3f, 0.6f);
+    [SerializeField] private Color lockedFillColor = new Color(0.25f, 0.25f, 0.25f, 0.45f);
+
+    [Header("즐겨찾기 별")]
+    [SerializeField] private float starSize = 36f;
+    [Tooltip("슬롯 오른쪽 위 모서리에서 별까지의 거리")]
+    [SerializeField] private float starMargin = 6f;
+    [Tooltip("즐겨찾기가 아닐 때(마우스를 올렸을 때) 별 테두리 색")]
+    [SerializeField] private Color emptyStarOutlineColor = new Color(0.15f, 0.15f, 0.15f, 0.85f);
+    [SerializeField] private Color favoriteStarFillColor = new Color(1f, 0.8f, 0.15f, 1f);
+    [SerializeField] private Color favoriteStarOutlineColor = new Color(0.73f, 0.46f, 0.09f, 1f);
 
     private RectTransform dropArea;
     private ScrollRect scrollRect;
@@ -136,11 +151,18 @@ public class Storage : MonoBehaviour, IBlockDropTarget
 
         rectTransform = (RectTransform)transform;
         scrollRect = GetComponentInParent<ScrollRect>(true);
+        // 인벤토리 패널이 꺼져 있어도 즐겨찾기 정렬이 맞도록, 켜고 끄는 것과 관계없이 구독한다.
+        Block.FavoriteChanged += OnBlockFavoriteChanged;
 
         if (dropArea == null)
         {
             dropArea = scrollRect != null ? (RectTransform)scrollRect.transform : rectTransform;
         }
+    }
+
+    private void OnDestroy()
+    {
+        Block.FavoriteChanged -= OnBlockFavoriteChanged;
     }
 
     private void OnEnable()
@@ -178,16 +200,19 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     }
 
     // 최대 칸과 관계없이 블록을 넣는다. 드롭 블록의 최대 칸 검사는 BlockDropper가 맡는다.
+    // 즐겨찾기 블록(가방에서 되돌아오거나 저장 파일에서 불러온 블록)은 즐겨찾기 묶음의 맨 뒤, 나머지는 맨 뒤에 넣는다.
+    // 저장 파일에는 슬롯 순서대로 저장하므로, 불러올 때도 즐겨찾기한 순서가 그대로 유지된다.
     public void AddBlock(Block block)
     {
         EnsureInitialized();
 
         StorageSlot slot = CreateSlot();
-        slots.Add(slot);
+        slots.Insert(block.IsFavorite ? CountFavoriteSlots() : slots.Count, slot);
         slotByBlock[block] = slot;
         slot.Block = block;
 
         PutInSlot(block, slot);
+        ApplySlotColors(slot);
         Relayout();
         BlocksChanged?.Invoke();
     }
@@ -224,12 +249,14 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     {
         IsSelecting = selecting;
 
-        if (!selecting)
+        foreach (var slot in slots)
         {
-            foreach (var slot in slots)
+            if (!selecting)
             {
-                slot.SetColors(slotOutlineColor, slotFillColor);
+                slot.Selected = false;
             }
+
+            ApplySlotColors(slot);
         }
     }
 
@@ -240,7 +267,18 @@ public class Storage : MonoBehaviour, IBlockDropTarget
             return;
         }
 
-        if (selected)
+        slot.Selected = selected;
+        ApplySlotColors(slot);
+    }
+
+    // 선택 모드의 즐겨찾기 블록은 잠긴 색, 선택한 블록은 선택 색, 그 밖에는 기본 색이다.
+    private void ApplySlotColors(StorageSlot slot)
+    {
+        if (IsSelecting && slot.Block != null && slot.Block.IsFavorite)
+        {
+            slot.SetColors(lockedOutlineColor, lockedFillColor);
+        }
+        else if (slot.Selected)
         {
             slot.SetColors(selectedOutlineColor, selectedFillColor);
         }
@@ -248,6 +286,37 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         {
             slot.SetColors(slotOutlineColor, slotFillColor);
         }
+    }
+
+    // 즐겨찾기가 바뀐 블록의 슬롯을 옮긴다. 슬롯을 뺀 뒤 남은 즐겨찾기 슬롯 수가 곧 넣을 자리이다.
+    // 켰으면 즐겨찾기 묶음의 맨 뒤(즐겨찾기한 순서), 껐으면 즐겨찾기하지 않은 묶음의 맨 앞이 된다.
+    private void OnBlockFavoriteChanged(Block block)
+    {
+        if (block == null || !slotByBlock.TryGetValue(block, out StorageSlot slot))
+        {
+            return;
+        }
+
+        slots.Remove(slot);
+        slots.Insert(CountFavoriteSlots(), slot);
+
+        slot.RefreshStar();
+        ApplySlotColors(slot);
+        Relayout();
+    }
+
+    private int CountFavoriteSlots()
+    {
+        int count = 0;
+        foreach (var slot in slots)
+        {
+            if (slot.Block != null && slot.Block.IsFavorite)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public void NotifySlotClicked(StorageSlot slot)
@@ -284,6 +353,9 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         block.RectTransform.anchoredPosition = -block.GetVisualCenter() * scale;
 
         block.AttachTo(this);
+
+        slot.SetBlockDetached(false);
+        slot.BringStarToFront();
     }
 
     private StorageSlot CreateSlot()
@@ -313,7 +385,9 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         fill.raycastTarget = false;
 
         var slot = go.GetComponent<StorageSlot>();
-        slot.Initialize(this, outline, fill);
+        FavoriteStar star = FavoriteStar.Create(slot, starSize, starMargin,
+            emptyStarOutlineColor, favoriteStarFillColor, favoriteStarOutlineColor);
+        slot.Initialize(this, outline, fill, star);
         return slot;
     }
 
@@ -358,6 +432,11 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     public void Detach(Block block)
     {
         detachedBlock = block;
+
+        if (slotByBlock.TryGetValue(block, out StorageSlot slot))
+        {
+            slot.SetBlockDetached(true);
+        }
     }
 
     public void Restore(Block block)

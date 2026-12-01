@@ -73,6 +73,7 @@ public class RoundManager : MonoBehaviour
     {
         CubeWallet.Changed -= OnCubesChanged;
         BlockDisassembler.Disassembled -= OnBlocksDisassembled;
+        Block.FavoriteChanged -= OnBlockFavoriteChanged;
 
         if (Instance == this)
         {
@@ -134,8 +135,14 @@ public class RoundManager : MonoBehaviour
         // 불러온 값으로 바뀐 것은 저장하지 않도록 불러온 뒤에 구독한다.
         CubeWallet.Changed += OnCubesChanged;
         BlockDisassembler.Disassembled += OnBlocksDisassembled;
+        Block.FavoriteChanged += OnBlockFavoriteChanged;
 
         BeginRound();
+    }
+
+    private void OnBlockFavoriteChanged(Block block)
+    {
+        RequestSave();
     }
 
     private void OnCubesChanged(int amount)

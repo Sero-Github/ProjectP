@@ -33,8 +33,20 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     [SerializeField, Min(0)] private int enhanceLevel;
     // 최종 블록 점수 = 원본 점수에 강화 공식을 적용한 값. SetScore에서 계산하며, 직접 고치지 않는다.
     [SerializeField, Min(0)] private int score;
+    // 즐겨찾기. 즐겨찾기 블록은 분해할 수 없고 병합, 강화 재료로도 쓸 수 없으며, 창고에서 앞쪽에 정렬된다.
+    // 칸이 아니라 블록에 붙는 값이므로 가방에 넣었다 빼도 유지된다.
+    [SerializeField] private bool isFavorite;
     [SerializeField] private GameObject coreBlock;
     [SerializeField] private List<GameObject> pieces;
+
+    // 어떤 블록이든 즐겨찾기가 바뀌면 호출된다. 창고 정렬과 저장 요청에 쓴다.
+    public static event System.Action<Block> FavoriteChanged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        FavoriteChanged = null;
+    }
 
     private RectTransform rectTransform;
     private Canvas rootCanvas;
@@ -57,6 +69,7 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     public int MergeCount => mergeCount;
     // 한 번이라도 병합했으면 병합 블록이며, 소모 블록으로 쓸 수 없다.
     public bool IsMerged => mergeCount > 0;
+    public bool IsFavorite => isFavorite;
     public IBlockDropTarget CurrentTarget => currentTarget;
 
     // 코어 조각의 위치(블록 로컬 좌표, 배율 적용 전)와 월드 위치.
@@ -213,6 +226,24 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     public void SetMergeCount(int count)
     {
         mergeCount = Mathf.Max(0, count);
+    }
+
+    // 즐겨찾기를 켜고 끈다. 값이 바뀌었을 때만 FavoriteChanged를 호출한다.
+    public void SetFavorite(bool favorite)
+    {
+        if (isFavorite == favorite)
+        {
+            return;
+        }
+
+        isFavorite = favorite;
+        FavoriteChanged?.Invoke(this);
+    }
+
+    // 저장 파일에서 불러올 때 쓴다. 불러온 값은 정렬이나 저장 요청이 필요 없으므로 이벤트를 부르지 않는다.
+    public void LoadFavorite(bool favorite)
+    {
+        isFavorite = favorite;
     }
 
     // 원본 점수와 강을 정하고, 1강당 증가율(%)로 최종 점수를 다시 계산한다.

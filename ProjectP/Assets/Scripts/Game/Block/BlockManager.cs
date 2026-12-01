@@ -128,6 +128,7 @@ public class BlockManager : MonoBehaviour
 
         block.SetBlockId(data.blockId);
         block.SetMergeCount(data.mergeCount);
+        block.LoadFavorite(data.favorite);
         block.ReadKindData(data);
         SetScore(block, GetSavedBaseScore(data), data.enhanceLevel);
         ApplyColor(block);

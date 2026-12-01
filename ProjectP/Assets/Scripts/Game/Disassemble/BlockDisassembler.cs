@@ -50,6 +50,7 @@ public static class BlockDisassembler
 
     // 블록을 분해해 큐브를 지급하고 블록을 없앤다. 지급한 큐브 수를 반환한다.
     // 창고나 그리드(가방, 병합 칸)에 있는 블록은 거기서 빼고 없애므로, 호출자가 따로 빼지 않아도 된다.
+    // 즐겨찾기 블록은 분해하지 않고 건너뛴다. 선택 단계에서 이미 막지만, 다른 경로로 들어와도 없어지지 않게 한 번 더 거른다.
     public static int Disassemble(IReadOnlyCollection<Block> blocks)
     {
         if (blocks == null || blocks.Count == 0)
@@ -57,11 +58,7 @@ public static class BlockDisassembler
             return 0;
         }
 
-        int min = GetMinCubes(blocks);
-        int max = GetMaxCubes(blocks);
-        int cubes = max > min ? UnityEngine.Random.Range(min, max + 1) : min;
-
-        int count = 0;
+        var targets = new List<Block>(blocks.Count);
         foreach (var block in blocks)
         {
             if (block == null)
@@ -69,6 +66,27 @@ public static class BlockDisassembler
                 continue;
             }
 
+            if (block.IsFavorite)
+            {
+                Debug.LogWarning($"즐겨찾기 블록 {block.name}은(는) 분해하지 않습니다.", block);
+                continue;
+            }
+
+            targets.Add(block);
+        }
+
+        if (targets.Count == 0)
+        {
+            return 0;
+        }
+
+        int min = GetMinCubes(targets);
+        int max = GetMaxCubes(targets);
+        int cubes = max > min ? UnityEngine.Random.Range(min, max + 1) : min;
+
+        int count = 0;
+        foreach (var block in targets)
+        {
             Detach(block);
             UnityEngine.Object.Destroy(block.gameObject);
             count++;
