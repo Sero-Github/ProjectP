@@ -55,7 +55,8 @@ public class SkillStatusView : MonoBehaviour
 
         for (Element element = Element.Red; element <= Element.Gray; element++)
         {
-            AddStat(lines, stats, StatType.ElementAttack_1 + (element - Element.Red), $"{ColorElement(element)} 속성 공격력", false);
+            // 예) [방어력 하락] 속성 공격력 +45
+            AddStat(lines, stats, StatType.ElementAttack_1 + (element - Element.Red), $"{ColorElementTag(element)} 속성 공격력", false);
         }
 
         AddStat(lines, stats, StatType.DamageIncrease, "대미지 증가", true);
@@ -77,13 +78,28 @@ public class SkillStatusView : MonoBehaviour
     {
         builder.AppendLine("<b>[스킬]</b>");
 
+        // 블록 오버레이와 같은 이름(속성 효과 이름, 스킬, 타격 우선순위)으로 쓴다.
+        // 예) [강화] 종류: 탄환, 가까운 적, 점수: 15
         var lines = new List<string>();
         foreach (var skill in skills)
         {
-            lines.Add($"{GetSkillName(skill.Skill)} - {ColorElement(skill.Element)} : 블록 {skill.BlockCount}개, 점수 {skill.Score}");
+            string skillName = BlockInfoText.GetSkillName(skill.Skill);
+            lines.Add($"{ColorElementTag(skill.Element)} 종류: {skillName}, {GetTargetPrioritiesText(skill.TargetPriorities)}, 점수: {skill.Score:N0}");
         }
 
         AppendLines(lines);
+    }
+
+    // 같은 스킬·속성 조합 안에서 타격 우선순위가 여러 개면 "가까운 적·멀리 있는 적"처럼 함께 쓴다.
+    private static string GetTargetPrioritiesText(IReadOnlyList<TargetPriority> priorities)
+    {
+        var names = new List<string>(priorities.Count);
+        foreach (var priority in priorities)
+        {
+            names.Add(BlockInfoText.GetTargetPriorityName(priority));
+        }
+
+        return string.Join("·", names);
     }
 
     private static void AddStat(List<string> lines, BlockStatTotals stats, StatType type, string label, bool percent)
@@ -109,42 +125,16 @@ public class SkillStatusView : MonoBehaviour
         }
     }
 
-    // 속성 이름을 블록 색으로 칠한다.
-    private static string ColorElement(Element element)
+    // 속성을 블록 오버레이와 같은 효과 이름으로 "[강화]"처럼 쓰고 블록 색으로 칠한다.
+    private static string ColorElementTag(Element element)
     {
-        string name = GetElementName(element);
+        string text = $"[{BlockInfoText.GetElementName(element)}]";
         if (BlockManager.Instance == null)
         {
-            return name;
+            return text;
         }
 
         string color = ColorUtility.ToHtmlStringRGB(BlockManager.Instance.GetColorForCore((int)element));
-        return $"<color=#{color}>{name}</color>";
-    }
-
-    private static string GetSkillName(SkillType skill)
-    {
-        switch (skill)
-        {
-            case SkillType.Bullet: return "탄환";
-            case SkillType.AreaBullet: return "광역 탄환";
-            case SkillType.Support: return "지원";
-            default: return "없음";
-        }
-    }
-
-    private static string GetElementName(Element element)
-    {
-        switch (element)
-        {
-            case Element.Red: return "빨강(폭발)";
-            case Element.Orange: return "주황(강화)";
-            case Element.Yellow: return "노랑(감전)";
-            case Element.Green: return "초록(둔화)";
-            case Element.Blue: return "파랑(방어력 하락)";
-            case Element.Purple: return "보라(독)";
-            case Element.Gray: return "회색(넉백)";
-            default: return "없음";
-        }
+        return $"<color=#{color}>{text}</color>";
     }
 }

@@ -8,8 +8,11 @@ using UnityEngine;
 public class SkillManager : MonoBehaviour
 {
     // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 스킬 점수. 스킬 점수는 해당 블록들의 블록 점수(강화 반영) 합이다.
+    // 타격 우선순위는 블록마다 다를 수 있으므로 조합 안의 우선순위를 중복 없이 모은다.
     public class SkillState
     {
+        private readonly List<TargetPriority> targetPriorities = new List<TargetPriority>();
+
         public SkillState(SkillType skill, Element element)
         {
             Skill = skill;
@@ -20,11 +23,19 @@ public class SkillManager : MonoBehaviour
         public Element Element { get; }
         public int BlockCount { get; private set; }
         public int Score { get; private set; }
+        // TargetPriority 순으로 정렬되어 있다.
+        public IReadOnlyList<TargetPriority> TargetPriorities => targetPriorities;
 
-        public void Add(int score)
+        public void Add(int score, TargetPriority priority)
         {
             BlockCount++;
             Score += score;
+
+            if (!targetPriorities.Contains(priority))
+            {
+                targetPriorities.Add(priority);
+                targetPriorities.Sort();
+            }
         }
     }
 
@@ -118,7 +129,7 @@ public class SkillManager : MonoBehaviour
                 state = new SkillState(skillBlock.Skill, skillBlock.Element);
                 skills.Add(state);
             }
-            state.Add(skillBlock.Score);
+            state.Add(skillBlock.Score, skillBlock.TargetPriority);
         }
 
         skills.Sort((a, b) => a.Skill != b.Skill ? a.Skill.CompareTo(b.Skill) : a.Element.CompareTo(b.Element));
