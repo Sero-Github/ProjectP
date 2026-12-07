@@ -3,9 +3,9 @@ using UnityEngine;
 
 // 블록 설명 창(BlockTooltip)에 쓸 문구를 만든다. 문구는 LocaleTable(Resources/LocaleTable.csv)에서 읽는다.
 // - 상태: 원본 / 병합 n회 / 병합 완료(병합 횟수를 다 썼고 강화 전) / 강화 +n
-// - 스탯 블록: 스탯, 스탯 수치, 블록 점수, 분해 시 큐브
-// - 스킬 블록: 속성(효과 이름), 스킬, 타격 우선순위, 블록 점수, 분해 시 큐브
-// - 액티브 블록: 스킬, 스킬 레벨, 사용 조건, 블록 점수, 분해 시 큐브
+// - 스탯 블록: 스탯, 스탯 수치, 블록 점수
+// - 스킬 블록: 속성(효과 이름), 스킬, 타격 우선순위, 블록 점수
+// - 액티브 블록: 스킬, 스킬 레벨, 사용 조건, 블록 점수
 public static class BlockInfoText
 {
     // ✨ 액티브 스킬 2장: 블록 점수 5점마다 1레벨, 3장: 최대 10레벨.
@@ -73,9 +73,6 @@ public static class BlockInfoText
         }
 
         Row("UI_TOOLTIP_BLOCK_SCORE", block.Score.ToString("N0"));
-
-        var single = new[] { block };
-        Row("UI_TOOLTIP_DISASSEMBLE_CUBES", $"{BlockDisassembler.GetMinCubes(single):N0} ~ {BlockDisassembler.GetMaxCubes(single):N0}");
         return sb.ToString();
     }
 
