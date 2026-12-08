@@ -18,6 +18,7 @@ SYSTEM_MERGE_NOT_SYNC_SKILL,두 블록의 스킬이 같아야 합니다.,MergeRe
 SYSTEM_MERGE_NOT_MERGEABLE,병합할 수 없는 블록입니다.,MergeResultSlot (기획 문서 없음)
 SYSTEM_MERGE_MATERIAL_NOT_ORIGINAL,소모 블록은 병합하지 않은 원본 블록이어야 합니다.,MergeResultSlot (기획 문서 없음)
 SYSTEM_MERGE_NO_REMAINING_COUNT,병합할 블록의 남은 병합 횟수가 없습니다.,MergeResultSlot (로케일 키 문서의 미정 항목)
+SYSTEM_MERGE_TARGET_NO_REMAINING_COUNT,남은 병합 횟수가 0이라 병합이 불가능합니다.,MergeSlot 안내 팝업 (기획 문서 없음)
 
 # 인벤토리 확장
 SYSTEM_INVENTORY_EXTENSION_CONFIRM,큐브 {0:N0}개를 사용해 인벤토리를 {1:N0}칸 확대하시겠습니까?,{0} 필요 큐브 {1} 늘어나는 칸
@@ -32,6 +33,7 @@ UI_SELECT_ALL,모두 선택,분해 화면
 UI_DESELECT_ALL,선택 해제,분해 화면
 UI_YES,예,확인 팝업
 UI_NO,아니오,확인 팝업
+UI_OK,확인,안내 팝업
 UI_RESUME,돌아가기,일시정지 메뉴
 UI_MAIN_MENU,메인화면으로,일시정지 메뉴
 UI_QUIT,게임종료,일시정지 메뉴

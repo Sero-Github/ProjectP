@@ -13,6 +13,8 @@ using UnityEngine.UI;
 //   즐겨찾기 블록은 분해할 수 없으므로 선택 모드에서 잠긴 색으로 보인다. 선택을 막는 것은 BlockDisassemblePanel이 맡는다.
 // - 즐겨찾기 블록은 앞쪽에 모아 둔다. 즐겨찾기 블록끼리는 즐겨찾기한 순서, 나머지는 들어온 순서이다.
 //   즐겨찾기를 켜면 즐겨찾기 묶음의 맨 뒤로, 끄면 즐겨찾기하지 않은 묶음의 맨 앞으로 바로 옮긴다.
+// - 표시 필터(SetFilter)를 걸면 조건에 맞는 블록의 슬롯만 보이고 앞으로 당겨 배치한다. 숨긴 블록도 보유 블록으로 센다.
+//   병합 화면에서 병합할 블록 슬롯(MergeSlot)이 재료로 쓸 수 있는 블록만 보이도록 건다.
 [RequireComponent(typeof(RectTransform))]
 public class Storage : MonoBehaviour, IBlockDropTarget
 {
@@ -55,6 +57,8 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     private readonly Dictionary<Block, StorageSlot> slotByBlock = new Dictionary<Block, StorageSlot>();
 
     private Block detachedBlock;
+    // null이면 모든 블록을 보인다.
+    private Predicate<Block> filter;
 
     // 블록이 들어오거나 빠질 때 호출된다.
     public event Action BlocksChanged;
@@ -391,20 +395,53 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         return slot;
     }
 
-    // 슬롯을 순서대로 가로 columns칸씩 배치하고, 행 수에 맞춰 Content 높이를 조정한다.
+    // 표시 필터를 바꾼다. null이면 해제한다. 보이는 블록이 바뀌므로 스크롤을 맨 위로 올린다.
+    public void SetFilter(Predicate<Block> newFilter)
+    {
+        EnsureInitialized();
+
+        filter = newFilter;
+        Relayout();
+
+        if (scrollRect != null)
+        {
+            scrollRect.verticalNormalizedPosition = 1f;
+        }
+    }
+
+    // 드래그로 꺼낸 블록의 슬롯은 드롭에 실패하면 돌아와야 하므로 필터와 관계없이 보인다.
+    private bool IsShown(StorageSlot slot)
+    {
+        return filter == null || slot.Block == null || slot.Block == detachedBlock || filter(slot.Block);
+    }
+
+    // 보이는 슬롯만 순서대로 가로 columns칸씩 배치하고, 행 수에 맞춰 Content 높이를 조정한다.
     private void Relayout()
     {
-        for (int i = 0; i < slots.Count; i++)
+        int shownCount = 0;
+        foreach (var slot in slots)
         {
-            int column = i % columns;
-            int row = i / columns;
+            bool shown = IsShown(slot);
+            if (slot.gameObject.activeSelf != shown)
+            {
+                slot.gameObject.SetActive(shown);
+            }
 
-            slots[i].RectTransform.anchoredPosition = new Vector2(
+            if (!shown)
+            {
+                continue;
+            }
+
+            int column = shownCount % columns;
+            int row = shownCount / columns;
+
+            slot.RectTransform.anchoredPosition = new Vector2(
                 padding + column * (slotLength + spacing),
                 -(padding + row * (slotLength + spacing)));
+            shownCount++;
         }
 
-        int rowCount = Mathf.CeilToInt(slots.Count / (float)columns);
+        int rowCount = Mathf.CeilToInt(shownCount / (float)columns);
         float height = padding * 2f + rowCount * slotLength + Mathf.Max(0, rowCount - 1) * spacing;
 
         rectTransform.sizeDelta = new Vector2(rectTransform.sizeDelta.x, height);
@@ -452,6 +489,12 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         }
 
         detachedBlock = null;
+
+        // 드래그하는 동안 필터가 바뀌었을 수 있어, 돌아온 블록의 슬롯도 필터에 맞춘다.
+        if (filter != null)
+        {
+            Relayout();
+        }
     }
 
     public void Release(Block block)
