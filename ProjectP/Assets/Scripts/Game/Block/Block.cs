@@ -21,6 +21,9 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
 
     // 조각 한 칸의 크기. 그리드마다 다른 칸 크기는 표시 배율로 맞춘다.
     public const float PieceUnit = 50f;
+    // 같은 블록 안 조각 사이 점선의 두께(배율 적용 전)와 색. 바깥 실선(조각 프리팹, 1+1)보다 얇고 옅게 둔다.
+    private const float InnerEdgeThickness = 1f;
+    private static readonly Color InnerEdgeColor = new Color(0f, 0f, 0f, 0.45f);
 
     // 블록 종류 번호. 🧱 블록 문서의 블록 종류 순서를 따르며, 병합 블록은 0이다.
     private int blockId;
@@ -287,6 +290,118 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
                 coreBlock = piece;
             }
         }
+
+        BuildInnerEdges(cells, coreCell);
+    }
+
+    // 같은 블록의 조각끼리 맞닿은 변은 실선 테두리 대신 얇은 점선으로 그린다.
+    // 바깥 변의 실선은 그대로 두어, 실선은 블록 경계, 점선은 같은 블록 안의 칸 구분으로 읽히게 한다.
+    // pieces는 cells와 같은 순서로 만들어져 있어야 한다.
+    private void BuildInnerEdges(IReadOnlyList<Vector2Int> cells, Vector2Int coreCell)
+    {
+        var cellSet = new HashSet<Vector2Int>(cells);
+
+        // 1. 이웃 조각과 맞닿은 변은 fill을 칸 끝까지 늘려 프리팹의 실선(outline)을 가린다.
+        for (int i = 0; i < cells.Count; i++)
+        {
+            RectTransform fill = FindFill(pieces[i]);
+            if (fill == null)
+            {
+                continue;
+            }
+
+            Vector2Int cell = cells[i];
+            Vector2 offsetMin = fill.offsetMin;
+            Vector2 offsetMax = fill.offsetMax;
+
+            // 칸 좌표는 아래쪽이 +y이고, UI 좌표는 위쪽이 +y이다.
+            if (cellSet.Contains(cell + Vector2Int.left)) offsetMin.x = 0f;
+            if (cellSet.Contains(cell + Vector2Int.right)) offsetMax.x = 0f;
+            if (cellSet.Contains(cell + Vector2Int.down)) offsetMax.y = 0f;
+            if (cellSet.Contains(cell + Vector2Int.up)) offsetMin.y = 0f;
+
+            fill.offsetMin = offsetMin;
+            fill.offsetMax = offsetMax;
+        }
+
+        // 2. 점선은 조각들보다 뒤(위)에 그려지도록 별도 오브젝트에 모은다.
+        //    조각의 자식으로 두면 뒤에 만들어진 이웃 조각의 fill에 반쯤 가려진다.
+        //    같은 변을 두 번 그리지 않도록 오른쪽, 아래쪽 이웃에 대해서만 만든다.
+        RectTransform lines = null;
+        foreach (var cell in cells)
+        {
+            Vector2 delta = cell - coreCell;
+
+            if (cellSet.Contains(cell + Vector2Int.right))
+            {
+                if (lines == null) lines = CreateInnerEdgeRoot();
+                CreateInnerEdgeLine(lines, DashedLineSprite.Vertical,
+                    new Vector2((delta.x + 0.5f) * PieceUnit, -delta.y * PieceUnit),
+                    new Vector2(InnerEdgeThickness, PieceUnit));
+            }
+
+            if (cellSet.Contains(cell + Vector2Int.up))
+            {
+                if (lines == null) lines = CreateInnerEdgeRoot();
+                CreateInnerEdgeLine(lines, DashedLineSprite.Horizontal,
+                    new Vector2(delta.x * PieceUnit, -(delta.y + 0.5f) * PieceUnit),
+                    new Vector2(PieceUnit, InnerEdgeThickness));
+            }
+        }
+    }
+
+    // ApplyColor와 같은 기준으로, 조각 안에서 이름에 "fill"이 들어간 이미지를 찾는다.
+    private static RectTransform FindFill(GameObject piece)
+    {
+        if (piece == null)
+        {
+            return null;
+        }
+
+        foreach (var image in piece.GetComponentsInChildren<Image>(true))
+        {
+            if (image.name.Contains("fill"))
+            {
+                return image.rectTransform;
+            }
+        }
+
+        return null;
+    }
+
+    private RectTransform CreateInnerEdgeRoot()
+    {
+        var go = new GameObject("Inner edges", typeof(RectTransform));
+        go.layer = gameObject.layer;
+
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(rectTransform, false);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = Vector2.zero;
+        rect.anchoredPosition = Vector2.zero;
+        return rect;
+    }
+
+    private static void CreateInnerEdgeLine(RectTransform parent, Sprite sprite, Vector2 position, Vector2 size)
+    {
+        var go = new GameObject("Inner edge", typeof(RectTransform), typeof(Image));
+        go.layer = parent.gameObject.layer;
+
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+
+        var image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.type = Image.Type.Tiled;
+        image.color = InnerEdgeColor;
+        image.raycastTarget = false;
     }
 
     public void ApplyColor(Color color)
