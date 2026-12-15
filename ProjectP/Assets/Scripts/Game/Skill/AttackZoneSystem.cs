@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 광역 탄환의 공격 지대와 지원 크리쳐의 궤적처럼, 범위 안의 몬스터를 일정 간격으로 타격하는 지대를 관리한다.
-// ⚔️ 스킬 문서 3-2(광역 탄환), 3-4(지원)를 따른다.
+// 광역 지대의 공격 지대와 지원 크리쳐의 궤적처럼, 범위 안의 몬스터를 일정 간격으로 타격하는 지대를 관리한다.
+// ⚔️ 스킬 문서 3-2(광역 지대), 3-4(지원)를 따른다.
 // - 몬스터는 자신에게 닿은 지대 중 가장 최근에 생긴 지대 하나에게만 맞는다. 겹치면 최근 색이 덮고 대미지는 중복되지 않는다.
 // - 같은 지대 안에서는 몬스터마다 hitInterval에 한 번 맞고, 다른 지대에 들어서면 내부 쿨타임과 관계없이 바로 맞는다.
 // - 지원 궤적처럼 여러 원이 하나의 지대를 이루면 같은 그룹 id를 써서, 궤적을 따라 움직여도 다른 지대로 치지 않는다.
@@ -117,7 +117,7 @@ public class AttackZoneSystem : MonoBehaviour
         return ++nextGroup;
     }
 
-    // 광역 탄환의 공격 지대. growTime 동안 커지며 생기고, duration이 지나면 shrinkTime 동안 작아지며 사라진다.
+    // 광역 지대의 공격 지대. 플레이어 위치에 생긴다. growTime 동안 커지며 생기고, duration이 지나면 shrinkTime 동안 작아지며 사라진다.
     public static void SpawnArea(Vector2 center, float radius, float duration, float growTime, float shrinkTime, ElementHit hit)
     {
         if (radius <= 0f)
@@ -206,7 +206,7 @@ public class AttackZoneSystem : MonoBehaviour
     // 몬스터마다 닿은 지대 중 가장 최근 지대를 골라 타격한다.
     private void HitEnemies(float deltaTime)
     {
-        // 지대도 내부 쿨타임 기록도 없으면 타격하거나 갱신할 것이 없다. 광역 탄환, 지원이 없는 동안 매 프레임 순회하지 않게 한다.
+        // 지대도 내부 쿨타임 기록도 없으면 타격하거나 갱신할 것이 없다. 광역 지대, 지원이 없는 동안 매 프레임 순회하지 않게 한다.
         if (zones.Count == 0 && contacts.Count == 0)
         {
             return;

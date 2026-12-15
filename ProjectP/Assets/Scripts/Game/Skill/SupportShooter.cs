@@ -3,6 +3,7 @@ using UnityEngine;
 
 // 가방에 배치된 지원 스킬 블록의 속성마다 지원 크리쳐를 거느린다. ⚔️ 스킬 문서 3-4를 따르며 플레이어 오브젝트에 붙인다.
 // 크리쳐는 각자 쿨타임을 가지고 출격하며, 타겟 선택과 쿨타임, 궤적 타격은 출격하는 순간의 블록 스탯으로 정한다.
+// 다른 속성의 크리쳐끼리는 쿨타임의 10% 간격을 두고 출격한다(SkillFireSpacing).
 // 크리쳐는 출격할 때 플레이어 위치에서 나타나고, 돌아오면 사라져 쿨타임을 기다린다.
 // 크리쳐는 프리팹 없이 코드로 만들고, 블록이 빠져 남는 크리쳐는 비활성화해 두었다가 다시 쓴다.
 public class SupportShooter : MonoBehaviour
@@ -36,6 +37,8 @@ public class SupportShooter : MonoBehaviour
     [SerializeField] private int sortingOrder = 2;
 
     private readonly List<Lane> lanes = new List<Lane>();
+    // 다른 속성의 지원 크리쳐끼리 쿨타임의 10% 간격을 두고 출격한다. 같은 속성 크리쳐끼리는 간격을 두지 않는다.
+    private readonly SkillFireSpacing spacing = new SkillFireSpacing();
     private readonly Stack<SupportCreature> creaturePool = new Stack<SupportCreature>();
 
     private void Awake()
@@ -167,6 +170,20 @@ public class SupportShooter : MonoBehaviour
             return;
         }
 
+        // 궤적의 타격과 복귀 후 쿨타임은 출격하는 순간의 블록 스탯으로 정합니다.
+        BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
+        var skillScore = new SkillScore(lane.Score);
+        float cooldown = Mathf.Max(MinCooldown,
+            blockStats.ApplyCooldown(data.Cooldown) * Mathf.Pow(BonusCooldownMultiplier, skillScore.CooldownBonusCount));
+
+        // 다른 속성의 지원 크리쳐가 방금 출격했으면 쿨타임의 10%가 지날 때까지 기다립니다(⚔️ 스킬 문서 3장).
+        float wait = spacing.GetWait(lane.Element, cooldown);
+        if (wait > 0f)
+        {
+            creature.CooldownTimer = wait;
+            return;
+        }
+
         Enemy target = FindTarget(lane);
         if (target == null)
         {
@@ -175,16 +192,12 @@ public class SupportShooter : MonoBehaviour
             return;
         }
 
-        // 궤적의 타격과 복귀 후 쿨타임은 출격하는 순간의 블록 스탯으로 정합니다.
-        BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
-        var skillScore = new SkillScore(lane.Score);
-
         // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력으로 계산하므로 타격 대미지와 함께 넘깁니다.
         int elementAttack = blockStats.GetElementAttack(lane.Element) + skillScore.score + BonusElementAttack * skillScore.ElementAttackBonusCount;
         var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack), lane.Element, elementAttack);
 
-        float cooldown = blockStats.ApplyCooldown(data.Cooldown) * Mathf.Pow(BonusCooldownMultiplier, skillScore.CooldownBonusCount);
-        creature.Launch(transform.position, target, hit, Mathf.Max(MinCooldown, cooldown));
+        creature.Launch(transform.position, target, hit, cooldown);
+        spacing.Record(lane.Element);
     }
 
     // 화면 안의 적 중 플레이어에게 가장 가까운 적. 같은 lane의 다른 크리쳐가 돌진 중인 적은 다른 적이 없을 때만 고른다.

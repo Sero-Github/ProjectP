@@ -1,17 +1,14 @@
 using UnityEngine;
 
-// 광역 탄환 수치. ⚔️ 스킬 문서 3-2를 따른다.
-// 탄환과 외형은 같지만 적에게 닿아 소멸할 때 원형의 공격 지대를 만들고, 대미지는 공격 지대가 준다.
-[CreateAssetMenu(fileName = "AreaBulletData", menuName = "ProjectP/Skill/Area Bullet Data")]
-public class AreaBulletData : ScriptableObject
+// 광역 지대 수치. ⚔️ 스킬 문서 3-2와 2026-12-06 회의록 1-1을 따른다.
+// 쿨타임마다 플레이어 위치를 중심으로 원형의 공격 지대를 만들고, 대미지는 공격 지대가 준다.
+// 여러 속성이면 지대가 쉬지 않고 나올 수 있으므로 공격력은 약하게 둔다.
+[CreateAssetMenu(fileName = "AreaData", menuName = "ProjectP/Skill/Area Data")]
+public class AreaData : ScriptableObject
 {
-    [Tooltip("재사용 대기 시간(초). 탄환이 사출된 시점부터 흐릅니다.")]
+    [Tooltip("재사용 대기 시간(초). 공격 지대가 생성된 시점부터 흐릅니다.")]
     [Min(0.05f)]
     [SerializeField] private float cooldown = 7f;
-
-    [Tooltip("탄환 이동 속도(유닛/초)")]
-    [Min(0f)]
-    [SerializeField] private float moveSpeed = 5f;
 
     [Tooltip("공격 지대 유지 시간(초). 생성된 시점부터 흐르며, 끝나면 작아지며 사라집니다.")]
     [Min(0f)]
@@ -34,7 +31,6 @@ public class AreaBulletData : ScriptableObject
     [SerializeField] private int attack = 10;
 
     public float Cooldown => cooldown;
-    public float MoveSpeed => moveSpeed;
     public float ZoneDuration => zoneDuration;
     public float ZoneDiameter => zoneDiameter;
     public float ZoneGrowTime => zoneGrowTime;

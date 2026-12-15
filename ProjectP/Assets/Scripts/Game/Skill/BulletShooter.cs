@@ -3,9 +3,11 @@ using UnityEngine;
 using UnityEngine.Pool;
 using UnityEngine.Serialization;
 
-// 가방에 배치된 탄환, 광역 탄환 스킬 블록의 (스킬, 속성)마다 탄환을 따로 쏜다. ⚔️ 스킬 문서 3-1, 3-2를 따른다.
+// 가방에 배치된 탄환, 광역 지대 스킬 블록의 (스킬, 속성)마다 따로 공격한다. ⚔️ 스킬 문서 3-1, 3-2와 2026-12-06 회의록 1-1을 따른다.
+// 탄환은 적에게 탄환을 쏘고, 광역 지대는 플레이어 위치에 공격 지대를 만든다(화면에 적이 있을 때만).
+// 같은 스킬의 다른 속성끼리는 쿨타임의 10% 간격을 두고 나간다(SkillFireSpacing). 탄환과 광역 지대는 서로 간격을 재지 않는다.
 // 공격 스킬 블록(지원 포함)이 하나도 없으면 무속성 탄환만 쏘고, 하나라도 배치되면 무속성 탄환은 멈춘다.
-// 무속성 탄환은 basicData, 속성 탄환은 elementData, 광역 탄환은 areaData의 수치를 쓴다. 지원은 SupportShooter가 맡는다.
+// 무속성 탄환은 basicData, 속성 탄환은 elementData, 광역 지대는 areaData의 수치를 쓴다. 지원은 SupportShooter가 맡는다.
 public class BulletShooter : MonoBehaviour
 {
     // (스킬, 속성) 하나의 발사 상태. 쿨타임은 lane마다 따로 흐른다. 무속성 탄환은 (Bullet, None)이다.
@@ -22,8 +24,6 @@ public class BulletShooter : MonoBehaviour
         // 같은 스킬, 같은 속성 블록의 스킬 점수 합계. 무속성은 0이다.
         public int Score { get; set; }
         public float CooldownTimer { get; set; }
-        // 새로 생겼거나 쏠 대상이 없어 기다리던 중이면 true. 이때 쏘는 첫 발은 다른 lane과 간격을 둔다.
-        public bool WaitingFirstShot { get; set; } = true;
     }
 
     // 조준할 적 후보와 정렬 기준. 정렬 중에 바뀌지 않으므로 모을 때 한 번만 계산한다.
@@ -53,7 +53,7 @@ public class BulletShooter : MonoBehaviour
     private const float BulletBonusCooldownMultiplier = 0.95f;
     private const int BulletBonusProjectileCount = 1;
 
-    // 광역 탄환 스킬 점수 보너스(📊 스탯 4-2). 10점마다 [속성 공격력 +5 → 쿨타임 감소 5% → 지속 시간, 범위 +5%]를 반복합니다.
+    // 광역 지대 스킬 점수 보너스(📊 스탯 4-2). 10점마다 [속성 공격력 +5 → 쿨타임 감소 5% → 지속 시간, 범위 +5%]를 반복합니다.
     private const int AreaBonusElementAttack = 5;
     private const float AreaBonusCooldownMultiplier = 0.95f;
     private const int AreaBonusDurationPercent = 5;
@@ -64,8 +64,8 @@ public class BulletShooter : MonoBehaviour
     [SerializeField] private BulletData basicData;
     [Tooltip("속성 탄환. 탄환 스킬 블록의 속성마다 쏩니다.")]
     [SerializeField] private BulletData elementData;
-    [Tooltip("광역 탄환. 광역 탄환 스킬 블록의 속성마다 쏩니다.")]
-    [SerializeField] private AreaBulletData areaData;
+    [Tooltip("광역 지대. 광역 지대 스킬 블록의 속성마다 플레이어 위치에 만듭니다.")]
+    [SerializeField] private AreaData areaData;
     [SerializeField] private Bullet bulletPrefab;
     [SerializeField] private Transform bulletParent;
     [SerializeField] private Camera targetCamera;
@@ -76,8 +76,9 @@ public class BulletShooter : MonoBehaviour
     private readonly HashSet<Enemy> targetedThisFrame = new HashSet<Enemy>();
     // 공격 스킬 블록이 없으면 무속성 lane 하나만 있다.
     private readonly List<Lane> lanes = new List<Lane> { new Lane(SkillType.Bullet, Element.None) };
-    // 마지막으로 어떤 lane이든 탄환을 쏜 시각. 첫 발 간격을 둘 때 쓴다.
-    private float lastFireTime = float.NegativeInfinity;
+    // 같은 스킬의 다른 속성끼리 쿨타임의 10% 간격을 둔다. 탄환과 광역 지대는 서로 간격을 재지 않는다.
+    private readonly SkillFireSpacing bulletSpacing = new SkillFireSpacing();
+    private readonly SkillFireSpacing areaSpacing = new SkillFireSpacing();
     // 화면 밖으로 나가거나 관통을 다 쓴 탄환은 비활성화되어 여기로 돌아오고, 다음 발사 때 재사용된다.
     private ObjectPool<Bullet> pool;
 
@@ -103,7 +104,7 @@ public class BulletShooter : MonoBehaviour
 
         if (areaData == null)
         {
-            Debug.LogWarning($"{name}: 광역 탄환 데이터(areaData)가 연결되지 않아 광역 탄환을 쏘지 않습니다.", this);
+            Debug.LogWarning($"{name}: 광역 지대 데이터(areaData)가 연결되지 않아 광역 지대를 만들지 않습니다.", this);
         }
     }
 
@@ -151,7 +152,7 @@ public class BulletShooter : MonoBehaviour
         return bulletPool;
     }
 
-    // 배치된 탄환, 광역 탄환 블록의 (스킬, 속성)마다 lane을 둔다. 이미 있던 lane은 남은 쿨타임을 유지한다.
+    // 배치된 탄환, 광역 지대 블록의 (스킬, 속성)마다 lane을 둔다. 이미 있던 lane은 남은 쿨타임을 유지한다.
     private void RebuildLanes(SkillManager skillManager)
     {
         var previous = new List<Lane>(lanes);
@@ -160,7 +161,7 @@ public class BulletShooter : MonoBehaviour
         // SkillManager.Skills는 (스킬, 속성)마다 하나씩이므로 같은 lane이 두 번 생기지 않는다.
         foreach (SkillManager.SkillState state in skillManager.Skills)
         {
-            if (state.Skill != SkillType.Bullet && state.Skill != SkillType.AreaBullet)
+            if (state.Skill != SkillType.Bullet && state.Skill != SkillType.Area)
             {
                 continue;
             }
@@ -180,7 +181,7 @@ public class BulletShooter : MonoBehaviour
 
     private void Update()
     {
-        if (bulletPrefab == null || targetCamera == null)
+        if (targetCamera == null)
         {
             return;
         }
@@ -194,6 +195,12 @@ public class BulletShooter : MonoBehaviour
 
     private void UpdateLane(Lane lane)
     {
+        // 광역 지대는 탄환을 쓰지 않으므로 탄환 프리팹이 없어도 만든다.
+        if (lane.Skill == SkillType.Bullet && bulletPrefab == null)
+        {
+            return;
+        }
+
         if (!TryGetBaseCooldown(lane, out float baseCooldown))
         {
             return;
@@ -206,57 +213,51 @@ public class BulletShooter : MonoBehaviour
         }
 
         var skillScore = new SkillScore(lane.Score);
+        bool isArea = lane.Skill == SkillType.Area;
 
-        // 광역 탄환은 한 번에 한 발만 쏜다.
-        int projectileCount = lane.Skill == SkillType.Bullet
-            ? GetBulletData(lane).ProjectileCount + BulletBonusProjectileCount * skillScore.SkillBonusCount
-            : 1;
-        CollectTargets(projectileCount);
-        if (targets.Count == 0)
+        // 대미지와 쿨타임은 발사 순간의 블록 스탯으로 정해 탄환에 넘기므로, 날아가는 중에 블록이 바뀌어도 영향받지 않습니다.
+        BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
+        float cooldownMultiplier = Mathf.Pow(isArea ? AreaBonusCooldownMultiplier : BulletBonusCooldownMultiplier, skillScore.CooldownBonusCount);
+        float cooldown = Mathf.Max(MinCooldown, blockStats.ApplyCooldown(baseCooldown) * cooldownMultiplier);
+
+        // 같은 스킬의 다른 속성이 방금 나갔으면 쿨타임의 10%가 지날 때까지 기다립니다(⚔️ 스킬 문서 3장).
+        SkillFireSpacing spacing = isArea ? areaSpacing : bulletSpacing;
+        float wait = spacing.GetWait(lane.Element, cooldown);
+        if (wait > 0f)
         {
-            // 쏠 대상이 없으면 쿨타임은 흐르지 않고, 적이 들어오는 즉시 발사합니다.
-            lane.CooldownTimer = 0f;
-            lane.WaitingFirstShot = true;
+            lane.CooldownTimer = wait;
             return;
         }
 
-        // 대미지는 발사 순간의 블록 스탯으로 정해 탄환에 넘기므로, 날아가는 중에 블록이 바뀌어도 영향받지 않습니다.
-        BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
-
-        // 기본 쿨타임이 같은 lane들이 같은 순간에 첫 발을 쏘면 계속 함께 나가므로,
-        // 첫 발은 직전 발사로부터 (쿨타임 / lane 수)만큼 간격을 두어 lane들이 번갈아 나가게 합니다.
-        if (lane.WaitingFirstShot && lanes.Count > 1)
+        // 광역 지대는 적을 조준하지 않으므로, 화면 안에 적이 한 마리라도 있는지만 확인한다.
+        int projectileCount = isArea
+            ? 1
+            : GetBulletData(lane).ProjectileCount + BulletBonusProjectileCount * skillScore.SkillBonusCount;
+        CollectTargets(projectileCount);
+        if (targets.Count == 0)
         {
-            float spacing = blockStats.ApplyCooldown(baseCooldown) / lanes.Count;
-            float elapsed = Time.time - lastFireTime;
-            if (elapsed < spacing)
-            {
-                lane.CooldownTimer = spacing - elapsed;
-                return;
-            }
+            // 화면에 적이 없으면 쿨타임은 흐르지 않고, 적이 들어오는 즉시 발사(광역 지대는 생성)합니다.
+            lane.CooldownTimer = 0f;
+            return;
         }
 
-        float cooldownMultiplier;
-        if (lane.Skill == SkillType.AreaBullet)
+        if (isArea)
         {
-            FireAreaBullets(lane, skillScore, blockStats);
-            cooldownMultiplier = Mathf.Pow(AreaBonusCooldownMultiplier, skillScore.CooldownBonusCount);
+            SpawnAreaZone(lane, skillScore, blockStats);
         }
         else
         {
             FireBullets(lane, skillScore, blockStats);
-            cooldownMultiplier = Mathf.Pow(BulletBonusCooldownMultiplier, skillScore.CooldownBonusCount);
         }
 
-        lane.WaitingFirstShot = false;
-        lastFireTime = Time.time;
-        lane.CooldownTimer = Mathf.Max(MinCooldown, blockStats.ApplyCooldown(baseCooldown) * cooldownMultiplier);
+        spacing.Record(lane.Element);
+        lane.CooldownTimer = cooldown;
     }
 
     // lane이 쓸 데이터가 연결되어 있으면 그 기본 쿨타임을 돌려준다.
     private bool TryGetBaseCooldown(Lane lane, out float cooldown)
     {
-        if (lane.Skill == SkillType.AreaBullet)
+        if (lane.Skill == SkillType.Area)
         {
             cooldown = areaData != null ? areaData.Cooldown : 0f;
             return areaData != null;
@@ -293,23 +294,16 @@ public class BulletShooter : MonoBehaviour
         }
     }
 
-    // 공격 지대의 크기와 유지 시간은 발사 순간의 지속 시간, 범위 증가 스탯과 스킬 점수 보너스로 정합니다.
-    private void FireAreaBullets(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
+    // 플레이어 위치를 중심으로 광역 지대를 하나 만든다. 특정 적을 조준하지 않으므로 다른 lane의 조준 대상에 넣지 않는다.
+    // 지대의 크기와 유지 시간은 생성 순간의 지속 시간, 범위 증가 스탯과 스킬 점수 보너스로 정합니다.
+    private void SpawnAreaZone(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
     {
         ElementHit hit = CreateHit(lane, blockStats, areaData.Attack,
             skillScore.score + AreaBonusElementAttack * skillScore.ElementAttackBonusCount);
-        var impact = new Bullet.AreaImpact(
-            blockStats.ApplyRange(areaData.ZoneDiameter * 0.5f, AreaBonusRangePercent * skillScore.SkillBonusCount),
-            blockStats.ApplyDuration(areaData.ZoneDuration, AreaBonusDurationPercent * skillScore.SkillBonusCount),
-            areaData.ZoneGrowTime,
-            areaData.ZoneShrinkTime);
+        float radius = blockStats.ApplyRange(areaData.ZoneDiameter * 0.5f, AreaBonusRangePercent * skillScore.SkillBonusCount);
+        float duration = blockStats.ApplyDuration(areaData.ZoneDuration, AreaBonusDurationPercent * skillScore.SkillBonusCount);
 
-        foreach (Enemy target in targets)
-        {
-            Bullet bullet = Spawn(target, out Vector2 direction);
-            bullet.LaunchArea(direction, areaData.MoveSpeed, impact, hit, targetCamera);
-            targetedThisFrame.Add(target);
-        }
+        AttackZoneSystem.SpawnArea(transform.position, radius, duration, areaData.ZoneGrowTime, areaData.ZoneShrinkTime, hit);
     }
 
     // 화면 안의 적 중 가까운 순으로 최대 count마리를 중복 없이 고릅니다.
