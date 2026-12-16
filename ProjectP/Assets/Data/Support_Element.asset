@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SupportData
   cooldown: 10
   moveSpeed: 5
-  trailDuration: 5
   creatureCount: 1
   attack: 10
-  trailWidth: 0.5
-  trailSpacing: 0.15
-  passSpeedMultiplier: 0.4
-  returnDelay: 0.2
-  creatureDiameter: 0.3
+  creatureSize: 0.4
+  dashAcceleration: 8
+  returnDeceleration: 3
+  turnRadius: 0.5
+  orbitRadius: 2
+  orbitSpeed: 1.5
+  tailTime: 0.15
+  tailAlpha: 0.4

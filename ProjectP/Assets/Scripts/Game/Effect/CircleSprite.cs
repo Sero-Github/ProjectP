@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 가장자리가 부드러운 흰 원 스프라이트. 색은 SpriteRenderer.color로 입힌다.
-// 실행 중에 한 번만 만들어 폭발 연출, 공격 지대, 지원 크리쳐가 함께 쓴다.
+// 실행 중에 한 번만 만들어 폭발 연출과 공격 지대가 함께 쓴다.
 public static class CircleSprite
 {
     // 텍스처의 한 변 픽셀 수. 스프라이트 지름이 1유닛이 되도록 Pixels Per Unit도 같은 값을 쓴다.

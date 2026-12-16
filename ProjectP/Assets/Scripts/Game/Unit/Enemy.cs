@@ -43,7 +43,7 @@ public class Enemy : Unit
     public EnemyElementStatus ElementStatus => elementStatus;
     // 노랑(감전) 속성으로 공격 속도가 느려진 배율. 공격 간격을 이 값으로 나눈다.
     public float AttackSpeedMultiplier => elementStatus != null ? elementStatus.AttackSpeedMultiplier : 1f;
-    // 몸체 콜라이더를 감싸는 원의 반지름. 공격 지대에 닿았는지, 지원 크리쳐가 얼마나 지나갈지 계산할 때 쓴다.
+    // 몸체 콜라이더를 감싸는 원의 반지름. 공격 지대나 지원 크리쳐에 닿았는지 계산할 때 쓴다.
     public float BodyRadius
     {
         get
