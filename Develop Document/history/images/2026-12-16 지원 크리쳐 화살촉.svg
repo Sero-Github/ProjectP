@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" font-family="sans-serif" font-size="13">
+  <rect width="720" height="300" fill="#ffffff"/>
+  <!-- PointerSprite와 같은 좌표(128 x 70 텍스처)를 3배로 확대 -->
+  <g transform="translate(20,40) scale(3)">
+    <rect x="0" y="0" width="128" height="70" fill="none" stroke="#ccc" stroke-width="0.4" stroke-dasharray="2 2"/>
+    <polygon points="127,35 1,68.76 32.5,35 1,1.24" fill="#4a90d9"/>
+    <circle cx="64" cy="35" r="1.2" fill="#222"/>
+  </g>
+  <text x="20" y="28">텍스처 128 x 70 px (1 유닛 길이), 점 = 회전 중심</text>
+  <text x="300" y="268">끝 30°</text>
+  <text x="70" y="268">뒤쪽 가운데 25% 파임</text>
+  <!-- 실제 크기 비교: 크기 0.4 = 탄환 길이 0.4, 몬스터 0.5 -->
+  <g transform="translate(450,70)">
+    <text x="0" y="-12">게임 안 비율 (1 유닛 = 100px)</text>
+    <circle cx="140" cy="60" r="25" fill="#888"/>
+    <text x="118" y="105">몬스터 0.5</text>
+    <rect x="0" y="52" width="40" height="15" fill="#888"/>
+    <text x="0" y="90">탄환 0.4</text>
+    <g transform="translate(20,150) scale(0.3125)">
+      <polygon points="127,35 1,68.76 32.5,35 1,1.24" fill="#e05050" transform="translate(-64,-35)"/>
+    </g>
+    <g transform="translate(90,150) rotate(-40) scale(0.3125)">
+      <polygon points="127,35 1,68.76 32.5,35 1,1.24" fill="#40b060" transform="translate(-64,-35)"/>
+    </g>
+    <g transform="translate(150,150) rotate(160) scale(0.3125)">
+      <polygon points="127,35 1,68.76 32.5,35 1,1.24" fill="#9050c0" transform="translate(-64,-35)"/>
+    </g>
+    <text x="0" y="190">지원 크리쳐 0.4 (이동 방향을 가리킴)</text>
+  </g>
+</svg>
