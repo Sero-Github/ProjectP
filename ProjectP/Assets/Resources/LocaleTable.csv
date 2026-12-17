@@ -40,6 +40,11 @@ UI_QUIT,게임종료,일시정지 메뉴
 UI_START,시작,메인 화면
 UI_SETTING,설정,메인 화면
 UI_EXIT,종료,메인 화면
+UI_CLOSE,닫기,설정 창
+UI_RESET,초기화,설정 창
+SYSTEM_RESET_CONFIRM,"모든 저장 데이터를 삭제하고 처음부터 시작합니다.\n삭제한 데이터는 되돌릴 수 없습니다. 초기화하시겠습니까?",설정 창 초기화 확인 팝업
+SYSTEM_RESET_DONE,초기화했습니다. 게임을 처음부터 시작합니다.,설정 창 초기화 완료
+SYSTEM_RESET_FAILED,저장 데이터를 삭제하지 못했습니다.,설정 창 초기화 실패
 
 # 서식 문자열. 리치 텍스트 태그도 문구에 함께 둔다.
 UI_CUBE_AMOUNT,큐브\n{0:N0},{0} 보유 큐브

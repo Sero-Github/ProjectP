@@ -75,4 +75,28 @@ public static class SaveSystem
             File.Delete(path);
         }
     }
+
+    // 모든 저장 데이터를 지운다(설정 > 초기화). 저장 파일과 저장 도중 남았을 수 있는 임시 파일을 함께 지운다.
+    // 다음에 Game 씬을 열면 RoundManager가 빈 진행 상황으로 처음부터 시작한다. 지우지 못하면 false이다.
+    public static bool DeleteAll()
+    {
+        string path = FilePath;
+        try
+        {
+            foreach (string file in new[] { path, path + ".tmp" })
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"저장 데이터를 삭제하지 못했습니다. ({path})\n{e.Message}");
+            return false;
+        }
+    }
 }
