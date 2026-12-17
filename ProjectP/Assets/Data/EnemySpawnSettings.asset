@@ -30,3 +30,11 @@ MonoBehaviour:
     spawnLastOne: 1
     maxPerStage: 5
   spawnMargin: 1
+  buffIcons:
+    moveSpeedIcon: {fileID: 21300000, guid: 7b15c02c771704007ef1b827358ab6c0, type: 3}
+    defenseIcon: {fileID: 21300000, guid: 42f14fcfd0b72744374397f45229da4b, type: 3}
+    color: {r: 0.15, g: 0.15, b: 0.15, a: 1}
+    alpha: 0.8
+    size: 0.3
+    gap: 0.05
+    spacing: 0.04

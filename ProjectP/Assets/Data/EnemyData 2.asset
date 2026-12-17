@@ -20,3 +20,13 @@ MonoBehaviour:
   defenseMultiplier: 0
   moveSpeed: 1
   contactInterval: 1
+  movement: 1
+  coolMovement: 5
+  distanceMovement: 2
+  diagonalSpeedMultiplier: 3
+  minDiagonalAngle: 30
+  maxDiagonalAngle: 60
+  providesBuff: 0
+  buffDistance: 2
+  buffMoveSpeedMultiplier: 1.5
+  buffDefenceMultiplier: 1.2

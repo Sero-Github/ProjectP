@@ -42,8 +42,58 @@ public class EnemyData : ScriptableObject
     [Min(0.05f)]
     [SerializeField] private float contactInterval = 1f;
 
+    [Header("이동 방식")]
+    [Tooltip("직선: 플레이어를 향해 곧게 이동합니다. 대각선: 직선으로 오다가 주기마다 비스듬히 일정 거리를 이동합니다(삼각형).")]
+    [SerializeField] private EnemyMovement movement = EnemyMovement.Straight;
+
+    [Tooltip("대각선 이동 주기(초). 대각선 이동이 끝난 뒤 직선으로 이만큼 이동하면 다시 대각선으로 갑니다.")]
+    [Min(0.1f)]
+    [SerializeField] private float coolMovement = 5f;
+
+    [Tooltip("한 번의 대각선 이동 거리(유닛)")]
+    [Min(0f)]
+    [SerializeField] private float distanceMovement = 2f;
+
+    [Tooltip("대각선 이동 속도 배율. 회피 이동이라 평소 이동 속도(범위 버프, 속성 둔화 적용)에 이 값을 곱해 더 빠르게 움직입니다.")]
+    [Min(0f)]
+    [SerializeField] private float diagonalSpeedMultiplier = 3f;
+
+    [Tooltip("대각선 각도의 최솟값(도). 플레이어를 향하는 방향에서 왼쪽 또는 오른쪽으로 이 범위 안의 랜덤 각도만큼 꺾습니다.")]
+    [Range(0f, 90f)]
+    [SerializeField] private float minDiagonalAngle = 30f;
+
+    [Tooltip("대각선 각도의 최댓값(도)")]
+    [Range(0f, 90f)]
+    [SerializeField] private float maxDiagonalAngle = 60f;
+
+    [Header("범위 버프 (사각형)")]
+    [Tooltip("켜면 소환될 때 이동 속도 버프와 방어력 버프 중 하나를 랜덤으로 가지고, 주변 몬스터에게 겁니다.")]
+    [SerializeField] private bool providesBuff;
+
+    [Tooltip("버프 반경(유닛). 이 몬스터의 중심에서 다른 몬스터의 중심까지의 거리로 판정합니다.")]
+    [Min(0f)]
+    [SerializeField] private float buffDistance = 2f;
+
+    [Tooltip("이동 속도 버프 배율")]
+    [Min(0f)]
+    [SerializeField] private float buffMoveSpeedMultiplier = 1.5f;
+
+    [Tooltip("방어력 버프 배율")]
+    [Min(0f)]
+    [SerializeField] private float buffDefenceMultiplier = 1.2f;
+
     public float MoveSpeed => moveSpeed;
     public float ContactInterval => contactInterval;
+    public EnemyMovement Movement => movement;
+    public float CoolMovement => coolMovement;
+    public float DistanceMovement => distanceMovement;
+    public float DiagonalSpeedMultiplier => diagonalSpeedMultiplier;
+    public float MinDiagonalAngle => Mathf.Min(minDiagonalAngle, maxDiagonalAngle);
+    public float MaxDiagonalAngle => Mathf.Max(minDiagonalAngle, maxDiagonalAngle);
+    public bool ProvidesBuff => providesBuff;
+    public float BuffDistance => buffDistance;
+    public float BuffMoveSpeedMultiplier => buffMoveSpeedMultiplier;
+    public float BuffDefenceMultiplier => buffDefenceMultiplier;
 
     public UnitStats CreateStats(int level)
     {

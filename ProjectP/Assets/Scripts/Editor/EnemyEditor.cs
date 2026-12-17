@@ -29,12 +29,19 @@ public class EnemyEditor : Editor
         {
             EditorGUILayout.IntField("레벨", enemy.Level);
             EditorGUILayout.IntField("방어력", enemy.Stats.Defense);
+            EditorGUILayout.IntField("방어력 (버프·속성 적용)", enemy.CurrentDefense);
             EditorGUILayout.IntField("회복 증가(%)", enemy.Stats.HealIncrease);
             EditorGUILayout.IntField("공격력", enemy.Attack);
             if (enemy.Data != null)
             {
                 EditorGUILayout.FloatField("이동 속도", enemy.Data.MoveSpeed);
+                EditorGUILayout.FloatField("이동 속도 (버프·속성 적용)", enemy.CurrentMoveSpeed);
+                EditorGUILayout.EnumPopup("이동 방식", enemy.Data.Movement);
             }
+
+            EditorGUILayout.EnumPopup("주는 범위 버프", enemy.ProvidedBuff);
+            EditorGUILayout.Toggle("이동 속도 버프 받는 중", enemy.HasMoveSpeedBuff);
+            EditorGUILayout.Toggle("방어력 버프 받는 중", enemy.HasDefenseBuff);
         }
 
         DrawElementStatus(enemy.ElementStatus);

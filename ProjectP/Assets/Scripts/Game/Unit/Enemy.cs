@@ -12,6 +12,8 @@ public class Enemy : Unit
 
     // 폭발 대상을 고를 때 쓰는 actives 복사본. 폭발로 죽은 몬스터가 actives에서 빠져도 순회가 깨지지 않게 한다.
     private static readonly List<Enemy> explosionTargets = new List<Enemy>();
+    // 범위 버프를 거는 살아 있는 몬스터(사각형). 👿 몬스터 4-3
+    private static readonly List<Enemy> buffProviders = new List<Enemy>();
 
     // 체력이 0이 되어 죽었을 때 발생합니다.
     public static event Action<Enemy> Killed;
@@ -38,9 +40,33 @@ public class Enemy : Unit
     // 스포너가 만든 몬스터는 사망하면 파괴하지 않고 이 풀로 돌아간다. 씬에 직접 배치한 몬스터는 null이다.
     private IObjectPool<Enemy> pool;
 
+    // 대각선 이동(삼각형). 남은 거리가 0보다 크면 대각선으로 이동하는 중이다. 직선으로 이동하는 동안 타이머가 줄어 0이 되면 대각선을 시작한다.
+    private float diagonalTimer;
+    private float diagonalRemaining;
+    private Vector2 diagonalDirection;
+
+    // 받고 있는 범위 버프의 배율. 받지 않으면 1이다. 같은 유형은 여러 사각형 범위에 있어도 한 번만(가장 큰 배율) 적용한다.
+    private float buffMoveSpeedMultiplier = 1f;
+    private float buffDefenseMultiplier = 1f;
+    // 버프 아이콘. 스포너가 아이콘 설정을 넘겨야 만들어진다. 씬에 직접 배치한 몬스터는 null이다.
+    private EnemyBuffIcons buffIcons;
+
     public EnemyData Data => data;
     public int Level { get; private set; }
     public int Attack { get; private set; }
+    // 이 몬스터가 주변에 거는 범위 버프. 버프를 주지 않는 유형은 None이다. 소환될 때마다 랜덤으로 정한다.
+    public EnemyBuffType ProvidedBuff { get; private set; }
+    public bool HasMoveSpeedBuff => buffMoveSpeedMultiplier != 1f;
+    public bool HasDefenseBuff => buffDefenseMultiplier != 1f;
+    // 범위 버프와 속성 효과(초록 둔화)를 적용한 지금 이동 속도.
+    public float CurrentMoveSpeed
+    {
+        get
+        {
+            float elementMultiplier = elementStatus != null ? elementStatus.MoveSpeedMultiplier : 1f;
+            return data != null ? data.MoveSpeed * elementMultiplier * buffMoveSpeedMultiplier : 0f;
+        }
+    }
     // 속성 주입 상태. ElementSettings가 연결되지 않았으면 null이다.
     public EnemyElementStatus ElementStatus => elementStatus;
     // 노랑(감전) 속성으로 공격 속도가 느려진 배율. 공격 간격을 이 값으로 나눈다.
@@ -84,12 +110,18 @@ public class Enemy : Unit
     private void OnEnable()
     {
         actives.Add(this);
+        // Awake의 Initialize에서 이미 넣었을 수 있으므로 중복 확인한다.
+        if (ProvidedBuff != EnemyBuffType.None && !buffProviders.Contains(this))
+        {
+            buffProviders.Add(this);
+        }
     }
 
     // 풀로 돌아갈 때 지난 생애의 접촉 상태가 다음 생성으로 이어지지 않게 비운다.
     private void OnDisable()
     {
         actives.Remove(this);
+        buffProviders.Remove(this);
         contactTarget = null;
         contactTimer = 0f;
         knockbackTimer = 0f;
@@ -98,6 +130,15 @@ public class Enemy : Unit
     public void SetPool(IObjectPool<Enemy> enemyPool)
     {
         pool = enemyPool;
+    }
+
+    // 버프 아이콘 설정. 스포너가 몬스터를 만들 때 한 번 넘긴다.
+    public void SetBuffIconSettings(EnemyBuffIconSettings settings)
+    {
+        if (buffIcons == null && settings != null)
+        {
+            buffIcons = new EnemyBuffIcons(transform, spriteRenderer, settings);
+        }
     }
 
     // 생성되거나 풀에서 다시 꺼내질 때마다 호출되어 체력을 가득 채운다.
@@ -118,6 +159,26 @@ public class Enemy : Unit
         {
             spriteRenderer.color = baseColor;
         }
+
+        diagonalTimer = data.CoolMovement;
+        diagonalRemaining = 0f;
+
+        // 버프 유형은 소환될 때마다 둘 중 하나를 랜덤으로 고른다. 스포너는 켜기 전에 초기화하므로 OnEnable에서 목록에 들어간다.
+        ProvidedBuff = data.ProvidesBuff
+            ? (UnityEngine.Random.value < 0.5f ? EnemyBuffType.MoveSpeed : EnemyBuffType.Defense)
+            : EnemyBuffType.None;
+        if (gameObject.activeInHierarchy && ProvidedBuff != EnemyBuffType.None && !buffProviders.Contains(this))
+        {
+            buffProviders.Add(this);
+        }
+        else if (ProvidedBuff == EnemyBuffType.None)
+        {
+            buffProviders.Remove(this);
+        }
+
+        buffMoveSpeedMultiplier = 1f;
+        buffDefenseMultiplier = 1f;
+        buffIcons?.Hide();
     }
 
     // 공격 스킬의 타격. 속성을 주입(색 변경)한 뒤 대미지를 주므로, 이 타격으로 죽으면 주입된 속성 색으로 사망 파티클이 나온다.
@@ -155,12 +216,20 @@ public class Enemy : Unit
         }
     }
 
-    // 파랑(방어력 감소) 속성은 스탯 방어력을 먼저 계산한 뒤 비율로 깎는다.
+    // 사각형의 방어력 버프를 스탯 방어력에 곱하고, 파랑(방어력 감소) 속성은 그 뒤에 비율로 깎는다.
     protected override int ApplyDefense(int damage)
     {
-        float reduction = elementStatus != null ? elementStatus.DefenseReduction : 0f;
-        int defense = Mathf.FloorToInt(stats.Defense * (1f - reduction) + 0.0001f);
-        return UnitStats.ApplyDefense(damage, defense);
+        return UnitStats.ApplyDefense(damage, CurrentDefense);
+    }
+
+    // 범위 버프와 속성 효과(파랑 방어력 감소)를 적용한 지금 방어력. 소수점 이하는 버린다.
+    public int CurrentDefense
+    {
+        get
+        {
+            float reduction = elementStatus != null ? elementStatus.DefenseReduction : 0f;
+            return Mathf.FloorToInt(stats.Defense * buffDefenseMultiplier * (1f - reduction) + 0.0001f);
+        }
     }
 
     private void Update()
@@ -186,6 +255,9 @@ public class Enemy : Unit
         {
             return;
         }
+
+        // 넉백, 접촉 중에도 버프 범위는 계속 판정해 방어력 버프와 아이콘이 끊기지 않게 한다.
+        RefreshReceivedBuffs();
 
         // 넉백되는 동안에는 추적과 근접 공격을 멈춘다. 화면 밖으로 밀려나도 사라지지 않고 다시 걸어온다.
         if (knockbackTimer > 0f)
@@ -222,9 +294,114 @@ public class Enemy : Unit
             return;
         }
 
-        float moveSpeed = data.MoveSpeed * (elementStatus != null ? elementStatus.MoveSpeedMultiplier : 1f);
-        Vector2 next = Vector2.MoveTowards(rb.position, player.transform.position, moveSpeed * Time.fixedDeltaTime);
+        float moveStep = CurrentMoveSpeed * Time.fixedDeltaTime;
+        if (data.Movement == EnemyMovement.Diagonal && TryMoveDiagonal(player.transform.position, moveStep))
+        {
+            return;
+        }
+
+        Vector2 next = Vector2.MoveTowards(rb.position, player.transform.position, moveStep);
         rb.MovePosition(next);
+    }
+
+    // 대각선 이동(삼각형, 👿 몬스터 4-2). 직선으로 이동한 시간이 주기를 채우면, 플레이어를 향하는 방향에서
+    // 왼쪽 또는 오른쪽으로 랜덤 각도만큼 꺾어 정해진 거리를 이동한다. 회피 이동이라 평소 이동 거리(step)에
+    // 대각선 속도 배율을 곱한 만큼 빠르게 움직인다. 이번 프레임에 대각선으로 이동했으면 true이다.
+    private bool TryMoveDiagonal(Vector2 target, float step)
+    {
+        if (diagonalRemaining <= 0f)
+        {
+            diagonalTimer -= Time.fixedDeltaTime;
+            if (diagonalTimer > 0f || data.DistanceMovement <= 0f)
+            {
+                return false;
+            }
+
+            Vector2 toTarget = target - rb.position;
+            if (toTarget.sqrMagnitude < 0.000001f)
+            {
+                diagonalTimer = data.CoolMovement;
+                return false;
+            }
+
+            float angle = UnityEngine.Random.Range(data.MinDiagonalAngle, data.MaxDiagonalAngle);
+            if (UnityEngine.Random.value < 0.5f)
+            {
+                angle = -angle;
+            }
+
+            diagonalDirection = Quaternion.Euler(0f, 0f, angle) * toTarget.normalized;
+            diagonalRemaining = data.DistanceMovement;
+        }
+
+        float distance = Mathf.Min(step * data.DiagonalSpeedMultiplier, diagonalRemaining);
+        rb.MovePosition(rb.position + diagonalDirection * distance);
+        diagonalRemaining -= distance;
+        if (diagonalRemaining <= 0f)
+        {
+            // 대각선 이동이 끝난 뒤부터 다음 주기를 센다.
+            diagonalTimer = data.CoolMovement;
+        }
+
+        return true;
+    }
+
+    // 하던 대각선 이동을 그만두고 주기를 처음부터 센다. 넉백되거나 플레이어와 닿으면 부른다.
+    private void CancelDiagonal()
+    {
+        if (diagonalRemaining > 0f)
+        {
+            diagonalRemaining = 0f;
+            diagonalTimer = data != null ? data.CoolMovement : 0f;
+        }
+    }
+
+    // 주변 사각형의 범위 버프를 다시 판정한다(👿 몬스터 4-3). 자신이 거는 버프는 받지 않고,
+    // 같은 유형은 여러 사각형 범위에 있어도 가장 큰 배율 하나만 적용한다.
+    private void RefreshReceivedBuffs()
+    {
+        float moveSpeed = 1f;
+        float defense = 1f;
+        Vector2 position = rb.position;
+
+        foreach (Enemy provider in buffProviders)
+        {
+            if (provider == this || provider.IsDead || provider.data == null)
+            {
+                continue;
+            }
+
+            float distance = provider.data.BuffDistance;
+            if ((provider.rb.position - position).sqrMagnitude > distance * distance)
+            {
+                continue;
+            }
+
+            if (provider.ProvidedBuff == EnemyBuffType.MoveSpeed)
+            {
+                moveSpeed = Mathf.Max(moveSpeed, provider.data.BuffMoveSpeedMultiplier);
+            }
+            else if (provider.ProvidedBuff == EnemyBuffType.Defense)
+            {
+                defense = Mathf.Max(defense, provider.data.BuffDefenceMultiplier);
+            }
+        }
+
+        buffMoveSpeedMultiplier = moveSpeed;
+        buffDefenseMultiplier = defense;
+        buffIcons?.Show(HasMoveSpeedBuff, HasDefenseBuff, bodyCollider.bounds.max.y - position.y);
+    }
+
+    // 씬 뷰에서 사각형을 선택하면 버프 범위를 보여준다. 게임 화면에는 그리지 않는다.
+    private void OnDrawGizmosSelected()
+    {
+        if (data == null || !data.ProvidesBuff)
+        {
+            return;
+        }
+
+        Gizmos.color = ProvidedBuff == EnemyBuffType.Defense ? new Color(0.3f, 0.5f, 1f) : new Color(1f, 0.6f, 0.2f);
+        Gizmos.DrawWireSphere(transform.position, data.BuffDistance);
     }
 
     private static void ReportDamage(DamageSource source, int applied)
@@ -280,6 +457,7 @@ public class Enemy : Unit
         Vector2 direction = rb.position - origin;
         direction = direction.sqrMagnitude > 0.000001f ? direction.normalized : Vector2.up;
 
+        CancelDiagonal();
         knockbackTimer = duration;
         knockbackVelocity = direction * (distance / duration);
     }
@@ -341,6 +519,7 @@ public class Enemy : Unit
         }
 
         // 닿는 즉시 한 번 대미지를 주고, 이후 ContactInterval마다 줍니다.
+        CancelDiagonal();
         contactTarget = player;
         contactTimer = 0f;
     }

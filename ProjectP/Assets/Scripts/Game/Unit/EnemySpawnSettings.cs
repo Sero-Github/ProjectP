@@ -13,6 +13,10 @@ public class EnemySpawnSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float spawnMargin = 1f;
 
+    [Tooltip("사각형 범위 버프를 받은 몬스터 머리 위에 띄우는 아이콘")]
+    [SerializeField] private EnemyBuffIconSettings buffIcons = new EnemyBuffIconSettings();
+
     public IReadOnlyList<EnemyDefinition> Enemies => enemies;
     public float SpawnMargin => spawnMargin;
+    public EnemyBuffIconSettings BuffIcons => buffIcons;
 }

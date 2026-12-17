@@ -77,6 +77,7 @@ public class EnemySpawner : MonoBehaviour
                 Enemy enemy = Instantiate(prefab, enemyParent);
                 enemy.gameObject.SetActive(false);
                 enemy.SetPool(pool);
+                enemy.SetBuffIconSettings(settings.BuffIcons);
                 return enemy;
             },
             actionOnDestroy: enemy =>
