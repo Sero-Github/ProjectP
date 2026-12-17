@@ -845,6 +845,7 @@ MonoBehaviour:
   invalidMessage: {fileID: 428963509}
   invalidMessageText: {fileID: 848222622}
   mergeButton: {fileID: 1471492716}
+  confirmPopup: {fileID: 1900001094}
 --- !u!1 &399650655
 GameObject:
   m_ObjectHideFlags: 0
@@ -1169,6 +1170,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1960000012}
   - {fileID: 991654408}
   - {fileID: 1617025575}
   - {fileID: 781413065}
@@ -5301,6 +5303,103 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &1960000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1960000002}
+  - component: {fileID: 1960000003}
+  m_Layer: 0
+  m_Name: ActiveSkillManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1960000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1960000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1960000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1960000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26ef30b6f6cf347a9befbf2e20689cc0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ActiveSkillManager
+  settings: {fileID: 11400000, guid: 72aad8220988accc1e1f1e7ef230d4f2, type: 2}
+--- !u!1 &1960000011
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1960000012}
+  - component: {fileID: 1960000013}
+  m_Layer: 5
+  m_Name: '[Panel] ActiveSkillBar'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1960000012
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1960000011}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 532005573}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 24}
+  m_SizeDelta: {x: 208, y: 96}
+  m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &1960000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1960000011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c839a2e523d1c1458464c9f8bf57276, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ActiveSkillBar
+  iconSize: 96
+  spacing: 16
+  bottomMargin: 24
+  noticeDuration: 3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -5316,6 +5415,7 @@ SceneRoots:
   - {fileID: 2142834471}
   - {fileID: 643765019}
   - {fileID: 575728616}
+  - {fileID: 1960000002}
 --- !u!1 &1900001000
 GameObject:
   m_ObjectHideFlags: 0
@@ -9939,6 +10039,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: bc6fd24db5d843447e4dfb75c3cc60e6, type: 2}
   lockedOutlineColor: {r: 0, g: 0, b: 0, a: 0.15}
   lockedFillColor: {r: 0, g: 0, b: 0, a: 0.25}
+  messagePopup: {fileID: 1900001494}
 --- !u!1 &1900003010
 GameObject:
   m_ObjectHideFlags: 0
@@ -9999,6 +10100,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: bc6fd24db5d843447e4dfb75c3cc60e6, type: 2}
   lockedOutlineColor: {r: 0, g: 0, b: 0, a: 0.15}
   lockedFillColor: {r: 0, g: 0, b: 0, a: 0.25}
+  messagePopup: {fileID: 1900001494}
 --- !u!1 &1900003020
 GameObject:
   m_ObjectHideFlags: 0
@@ -10059,6 +10161,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: bc6fd24db5d843447e4dfb75c3cc60e6, type: 2}
   lockedOutlineColor: {r: 0, g: 0, b: 0, a: 0.15}
   lockedFillColor: {r: 0, g: 0, b: 0, a: 0.25}
+  messagePopup: {fileID: 1900001494}
 --- !u!1 &1900003100
 GameObject:
   m_ObjectHideFlags: 0

@@ -11,9 +11,11 @@ public static class BlockInfoText
     // ✨ 액티브 스킬 2장: 블록 점수 5점마다 1레벨, 3장: 최대 10레벨.
     public const int ActiveScorePerLevel = 5;
     public const int ActiveMaxLevel = 10;
-    // ✨ 액티브 스킬 3장의 값. 액티브 스킬 데이터가 생기면 그 값을 읽도록 바꾼다.
+    // ✨ 액티브 스킬 3장의 값. 설정 에셋(ActiveSkillSettings)을 읽을 수 없을 때만 쓴다.
     private const int HealCooldownSeconds = 30;
     private const int BombUsesPerRound = 1;
+
+    private static ActiveSkillSettings ActiveSettings => ActiveSkillManager.Instance != null ? ActiveSkillManager.Instance.Settings : null;
 
     // 값이 없을 때 쓰는 표시
     private const string None = "-";
@@ -193,8 +195,11 @@ public static class BlockInfoText
     {
         switch (skill)
         {
-            case ActiveSkillType.Heal: return LocaleTable.Format("UI_ACTIVE_COOLDOWN", HealCooldownSeconds);
-            case ActiveSkillType.Bomb: return LocaleTable.Format("UI_ACTIVE_PER_ROUND", BombUsesPerRound);
+            // 씬에 ActiveSkillManager가 있으면 설정 에셋 값을, 없으면 기획 기본값을 보여준다.
+            case ActiveSkillType.Heal:
+                return LocaleTable.Format("UI_ACTIVE_COOLDOWN", ActiveSettings != null ? Mathf.RoundToInt(ActiveSettings.HealCooldown) : HealCooldownSeconds);
+            case ActiveSkillType.Bomb:
+                return LocaleTable.Format("UI_ACTIVE_PER_ROUND", ActiveSettings != null ? ActiveSettings.BombUsesPerRound : BombUsesPerRound);
             default: return None;
         }
     }

@@ -42,6 +42,11 @@ public class EnemyData : ScriptableObject
     [Min(0.05f)]
     [SerializeField] private float contactInterval = 1f;
 
+    [Header("액티브 블록 드롭")]
+    [Tooltip("보스 라운드에서 처치했을 때 액티브 블록을 드롭할 확률(0~1). 그 스테이지 보스를 처음 처치한 뒤부터 적용합니다. 🧱 블록 4-2")]
+    [Range(0f, 1f)]
+    [SerializeField] private float activeBlockDropChance;
+
     [Header("이동 방식")]
     [Tooltip("직선: 플레이어를 향해 곧게 이동합니다. 대각선: 직선으로 오다가 주기마다 비스듬히 일정 거리를 이동합니다(삼각형).")]
     [SerializeField] private EnemyMovement movement = EnemyMovement.Straight;
@@ -84,6 +89,7 @@ public class EnemyData : ScriptableObject
 
     public float MoveSpeed => moveSpeed;
     public float ContactInterval => contactInterval;
+    public float ActiveBlockDropChance => activeBlockDropChance;
     public EnemyMovement Movement => movement;
     public float CoolMovement => coolMovement;
     public float DistanceMovement => distanceMovement;

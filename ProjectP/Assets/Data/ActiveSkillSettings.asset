@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ed4fea86a4a252a9d7d9fd6c9de928c, type: 3}
+  m_Name: ActiveSkillSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ActiveSkillSettings
+  healKey: 32
+  healCooldown: 30
+  healPercentPerLevel: 0.05
+  bombKey: 34
+  bombUsesPerRound: 1
+  bombBaseAttack: 10
+  bombBaseCoefficient: 3
+  bombCoefficientPerLevel: 0.3
+  backgroundFadeTime: 0.2
+  waveDuration: 0.6
+  sortingOrder: -100

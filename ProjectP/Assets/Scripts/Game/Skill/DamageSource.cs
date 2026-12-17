@@ -5,6 +5,7 @@ public enum DamageKind
     Explosion,  // 빨강 폭발
     Shock,      // 노랑 감전 지속 대미지
     Poison,     // 보라 독 지속 대미지
+    ActiveBomb, // 액티브 스킬 폭탄
 }
 
 public readonly struct DamageSource
@@ -24,6 +25,6 @@ public readonly struct DamageSource
 
     public static DamageSource FromHit(ElementHit hit)
     {
-        return new DamageSource(DamageKind.Skill, hit.Skill, hit.Element);
+        return new DamageSource(hit.Kind, hit.Skill, hit.Element);
     }
 }

@@ -20,6 +20,8 @@ public class MergeResultSlot : BlockGrid
     [SerializeField] private TMP_Text invalidMessageText;
     // 병합 실행 버튼. 병합할 수 있을 때만 누를 수 있다.
     [SerializeField] private Button mergeButton;
+    // 소모 블록이 액티브 블록이면 병합 전에 띄울 확인 팝업 (✨ 액티브 스킬 4장)
+    [SerializeField] private ConfirmPopup confirmPopup;
 
     private static readonly Vector2Int[] NeighborDirections =
     {
@@ -119,7 +121,30 @@ public class MergeResultSlot : BlockGrid
     }
 
     // [병합] 버튼: 두 슬롯의 블록을 소모하고 병합된 블록을 창고로 보낸다.
+    // 소모 블록이 액티브 블록이면 얻기 어려운 블록이므로 확인 팝업에서 [예]를 눌러야 병합한다.
     public void OnClickMerge()
+    {
+        if (!canMerge || Storage.Instance == null || BlockManager.Instance == null)
+        {
+            return;
+        }
+
+        if (materialSlot.Block is ActiveSkillBlock)
+        {
+            if (confirmPopup == null)
+            {
+                Debug.LogError($"{name}: 액티브 블록 확인 팝업이 연결되지 않아 병합하지 않았습니다.", this);
+                return;
+            }
+
+            confirmPopup.Show(LocaleTable.Get("SYSTEM_ACTIVE_SKILL_CONSUME"), Merge);
+            return;
+        }
+
+        Merge();
+    }
+
+    private void Merge()
     {
         if (!canMerge || Storage.Instance == null || BlockManager.Instance == null)
         {

@@ -4,17 +4,25 @@
 public readonly struct ElementHit
 {
     public ElementHit(int damage, Element element, int elementAttack, SkillType skill)
+        : this(damage, element, elementAttack, skill, DamageKind.Skill)
+    {
+    }
+
+    public ElementHit(int damage, Element element, int elementAttack, SkillType skill, DamageKind kind)
     {
         Damage = damage;
         Element = element;
         ElementAttack = elementAttack;
         Skill = skill;
+        Kind = kind;
     }
 
     public int Damage { get; }
     public Element Element { get; }
     // 속성 공격력 스탯과 스킬 점수로 얻은 속성 공격력의 합.
     public int ElementAttack { get; }
-    // 이 타격을 만든 공격 스킬. 대미지 집계(Enemy.DamageTaken)에서 출처를 나눌 때 쓴다.
+    // 이 타격을 만든 공격 스킬. 대미지 집계(Enemy.DamageTaken)에서 출처를 나눌 때 쓴다. 액티브 스킬(폭탄)은 None이다.
     public SkillType Skill { get; }
+    // 대미지 집계용 출처 종류. 공격 스킬은 Skill, 액티브 스킬 폭탄은 ActiveBomb이다.
+    public DamageKind Kind { get; }
 }

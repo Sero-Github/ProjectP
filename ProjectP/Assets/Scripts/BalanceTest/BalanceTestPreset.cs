@@ -11,11 +11,12 @@ public class BalanceTestPreset
     [Serializable]
     public class BlockData
     {
-        public string kind;            // BlockKind 이름 (Stat, Skill)
+        public string kind;            // BlockKind 이름 (Stat, Skill, ActiveSkill)
         public string skill;           // SkillType 이름
         public string element;         // Element 이름
         public string targetPriority;  // TargetPriority 이름
         public string stat;            // StatType 이름
+        public string activeSkill;     // ActiveSkillType 이름
         public int score;
     }
 
@@ -41,6 +42,7 @@ public class BalanceTestPreset
             element = setting.Element.ToString(),
             targetPriority = setting.Priority.ToString(),
             stat = setting.Stat.ToString(),
+            activeSkill = setting.ActiveSkill.ToString(),
             score = setting.Score,
         };
     }
@@ -54,6 +56,7 @@ public class BalanceTestPreset
             Element = ParseEnum(data.element, Element.Red),
             Priority = ParseEnum(data.targetPriority, TargetPriority.Nearest),
             Stat = ParseEnum(data.stat, StatType.Attack),
+            ActiveSkill = ParseEnum(data.activeSkill, ActiveSkillType.Heal),
             Score = data.score,
         };
     }

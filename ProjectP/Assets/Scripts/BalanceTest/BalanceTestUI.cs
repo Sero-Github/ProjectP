@@ -187,10 +187,11 @@ public class BalanceTestUI : MonoBehaviour
         W.Title(content, "가방 블록");
 
         row = W.Row(content);
-        W.Button(row, "+ 스킬 블록", () => controller.AddSkillBlock(), 180f);
-        W.Button(row, "+ 스탯 블록", () => controller.AddStatBlock(), 180f);
+        W.Button(row, "+ 스킬 블록", () => controller.AddSkillBlock(), 150f);
+        W.Button(row, "+ 스탯 블록", () => controller.AddStatBlock(), 150f);
+        W.Button(row, "+ 액티브 블록", () => controller.AddActiveBlock(), 160f);
         W.Text(row, string.Empty);
-        W.Button(row, "모두 삭제", () => controller.ClearBlocks(), 140f);
+        W.Button(row, "모두 삭제", () => controller.ClearBlocks(), 110f);
 
         blockList = W.Column("BlockList", content, 8f, 0);
         return panel.gameObject;
@@ -284,6 +285,12 @@ public class BalanceTestUI : MonoBehaviour
             W.Text(row, "타격", 60f);
             blockRow.Priority = W.Selector(row, dir => controller.StepPriority(setting, dir), 150f);
         }
+        else if (setting.Kind == BlockKind.ActiveSkill)
+        {
+            row = W.Row(box);
+            W.Text(row, "스킬", 60f);
+            blockRow.Skill = W.Selector(row, dir => controller.StepActiveSkill(setting, dir), 150f);
+        }
         else
         {
             row = W.Row(box);
@@ -314,6 +321,19 @@ public class BalanceTestUI : MonoBehaviour
             // 같은 스킬·속성 블록이 여러 개면 SkillManager가 점수를 합쳐 쓴다.
             int combined = SkillManager.Instance != null ? SkillManager.Instance.GetSkillScore(setting.Skill, setting.Element) : setting.Score;
             blockRow.Detail.text = combined != setting.Score ? $"합산 점수 {combined}" : string.Empty;
+        }
+        else if (setting.Kind == BlockKind.ActiveSkill)
+        {
+            blockRow.Header.text = $"<b>액티브 블록 {number}</b>";
+            blockRow.Skill.text = BlockInfoText.GetActiveSkillName(setting.ActiveSkill);
+            blockRow.Swatch.color = blockManager != null ? blockManager.GetColorForCore(0) : Color.white;
+
+            // 같은 종류가 여럿이면 점수가 가장 높은 블록 하나만 쓴다.
+            ActiveSkillBlock used = SkillManager.Instance != null ? SkillManager.Instance.GetActiveSkillBlock(setting.ActiveSkill) : null;
+            string key = GetActiveKey(setting.ActiveSkill);
+            blockRow.Detail.text = used != null && used != setting.Block
+                ? "<color=#888888>미사용 (더 높은 블록 있음)</color>"
+                : $"Lv.{(setting.Block != null ? BlockInfoText.GetActiveLevel(setting.Block) : 0)} · {key} 키";
         }
         else
         {
@@ -495,10 +515,25 @@ public class BalanceTestUI : MonoBehaviour
         }
     }
 
+    private static string GetActiveKey(ActiveSkillType skill)
+    {
+        ActiveSkillSettings settings = ActiveSkillManager.Instance != null ? ActiveSkillManager.Instance.Settings : null;
+        if (settings == null)
+        {
+            return "?";
+        }
+
+        return (skill == ActiveSkillType.Heal ? settings.HealKey : settings.BombKey).ToString();
+    }
+
     private static string GetSourceName(DamageSource source)
     {
         switch (source.Kind)
         {
+            case DamageKind.ActiveBomb:
+                return source.Element == Element.None
+                    ? $"{BlockInfoText.GetActiveSkillName(ActiveSkillType.Bomb)} (무속성)"
+                    : $"{BlockInfoText.GetActiveSkillName(ActiveSkillType.Bomb)} · {BlockInfoText.GetElementName(source.Element)}";
             case DamageKind.Skill:
                 return source.Element == Element.None
                     ? "기본 탄환"

@@ -20,7 +20,7 @@ public class BalanceTestController : MonoBehaviour
         Stopped,  // 중간에 정지
     }
 
-    // 가방 블록 하나의 세팅. Kind에 따라 스킬 블록은 Skill·Element·Priority를, 스탯 블록은 Stat을 쓴다.
+    // 가방 블록 하나의 세팅. Kind에 따라 스킬 블록은 Skill·Element·Priority를, 스탯 블록은 Stat을, 액티브 블록은 ActiveSkill을 쓴다.
     public class BlockSetting
     {
         public BlockKind Kind;
@@ -28,6 +28,7 @@ public class BalanceTestController : MonoBehaviour
         public Element Element = Element.Red;
         public TargetPriority Priority = TargetPriority.Nearest;
         public StatType Stat = StatType.Attack;
+        public ActiveSkillType ActiveSkill = ActiveSkillType.Heal;
         public int Score;
         // SkillManager에 넘기는 블록. 세팅이 바뀔 때마다 이 블록의 값을 바꾼다.
         public Block Block;
@@ -55,6 +56,9 @@ public class BalanceTestController : MonoBehaviour
     private static readonly Element[] Elements = { Element.Red, Element.Orange, Element.Yellow, Element.Green, Element.Blue, Element.Purple, Element.Gray };
     private static readonly TargetPriority[] Priorities = (TargetPriority[])Enum.GetValues(typeof(TargetPriority));
     private static readonly StatType[] StatTypes = Array.FindAll((StatType[])Enum.GetValues(typeof(StatType)), type => type != StatType.None);
+    private static readonly ActiveSkillType[] ActiveSkillTypes = { ActiveSkillType.Heal, ActiveSkillType.Bomb };
+    // 새 액티브 블록의 점수. 5칸 원본 블록과 같은 25점(Lv.5)이다.
+    private const int ActiveBlockCells = 5;
 
     [SerializeField] private EnemySpawner spawner;
     [Tooltip("스테이지 CSV와 기본 소환 시간을 읽을 라운드 설정")]
@@ -293,6 +297,18 @@ public class BalanceTestController : MonoBehaviour
         return AddBlock(new BlockSetting { Kind = BlockKind.Stat, Score = ScoreStep });
     }
 
+    // 액티브 블록. 액티브 스킬은 키(R, T)나 화면 아래 아이콘으로 쓴다. 같은 종류가 여럿이면 점수가 가장 높은 블록을 쓴다.
+    public BlockSetting AddActiveBlock()
+    {
+        return AddBlock(new BlockSetting { Kind = BlockKind.ActiveSkill, Score = ScoreStep * ActiveBlockCells });
+    }
+
+    public void StepActiveSkill(BlockSetting setting, int dir)
+    {
+        setting.ActiveSkill = Cycle(ActiveSkillTypes, setting.ActiveSkill, dir);
+        UpdateBlock(setting);
+    }
+
     public void RemoveBlock(BlockSetting setting)
     {
         if (!blocks.Remove(setting))
@@ -369,9 +385,19 @@ public class BalanceTestController : MonoBehaviour
             return false;
         }
 
-        setting.Block = setting.Kind == BlockKind.Stat
-            ? blockManager.CreateTestBlock<StatBlock>()
-            : blockManager.CreateTestBlock<SkillBlock>();
+        switch (setting.Kind)
+        {
+            case BlockKind.Stat:
+                setting.Block = blockManager.CreateTestBlock<StatBlock>();
+                break;
+            case BlockKind.ActiveSkill:
+                setting.Block = blockManager.CreateTestBlock<ActiveSkillBlock>();
+                break;
+            default:
+                setting.Block = blockManager.CreateTestBlock<SkillBlock>();
+                break;
+        }
+
         if (setting.Block == null)
         {
             Debug.LogError("테스트 블록을 만들지 못했습니다. BlockSettings의 조각 프리팹을 확인하세요.", this);
@@ -409,6 +435,9 @@ public class BalanceTestController : MonoBehaviour
                 break;
             case StatBlock statBlock:
                 statBlock.SetStat(setting.Stat);
+                break;
+            case ActiveSkillBlock activeBlock:
+                activeBlock.SetActiveSkill(setting.ActiveSkill);
                 break;
         }
 
@@ -607,13 +636,9 @@ public class BalanceTestController : MonoBehaviour
             foreach (BalanceTestPreset.BlockData data in preset.blocks)
             {
                 BlockSetting setting = BalanceTestPreset.FromData(data);
-                // 테스트 씬에서 고를 수 없는 값(액티브 블록, None 등)은 건너뛰거나 기본값으로 바꾼다.
-                if (setting.Kind != BlockKind.Skill && setting.Kind != BlockKind.Stat)
-                {
-                    continue;
-                }
-
+                // 테스트 씬에서 고를 수 없는 값(None 등)은 기본값으로 바꾼다.
                 setting.Skill = Array.IndexOf(SkillTypes, setting.Skill) >= 0 ? setting.Skill : SkillTypes[0];
+                setting.ActiveSkill = Array.IndexOf(ActiveSkillTypes, setting.ActiveSkill) >= 0 ? setting.ActiveSkill : ActiveSkillTypes[0];
                 setting.Element = Array.IndexOf(Elements, setting.Element) >= 0 ? setting.Element : Elements[0];
                 setting.Stat = Array.IndexOf(StatTypes, setting.Stat) >= 0 ? setting.Stat : StatType.Attack;
                 setting.Score = Mathf.Clamp(setting.Score, 0, MaxScore);

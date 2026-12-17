@@ -24,8 +24,32 @@ public class BlockManager : MonoBehaviour
         }
     }
 
+    // 액티브 블록을 만든다. 모양은 4·5칸 50종(ActiveBlockShapes) 중 하나를 같은 확률로 고른다.
+    // skill이 None이면 회복·폭탄 중 하나를 같은 확률로 고른다. 점수는 칸 수 × 칸당 점수(4칸 20, 5칸 25)이다.
+    public ActiveSkillBlock CreateActiveBlock(ActiveSkillType skill = ActiveSkillType.None)
+    {
+        int shapeIndex = UnityEngine.Random.Range(0, ActiveBlockShapes.Count);
+        List<Vector2Int> cells = ActiveBlockShapes.GetCells(shapeIndex, out Vector2Int coreCell);
+        var block = CreateBlockObject<ActiveSkillBlock>($"Block_Active_{shapeIndex + 1}", cells, coreCell);
+        if (block == null)
+        {
+            return null;
+        }
+
+        if (skill == ActiveSkillType.None)
+        {
+            skill = UnityEngine.Random.value < 0.5f ? ActiveSkillType.Heal : ActiveSkillType.Bomb;
+        }
+
+        block.SetActiveSkill(skill);
+        block.SetBlockId(ActiveBlockShapes.FirstBlockId + shapeIndex);
+        SetScore(block, BlockScore.FromCells(block.PieceCount, settings.ScorePerCell), 0);
+        ApplyColor(block);
+        return block;
+    }
+
     // 드롭 블록을 만든다. 모양은 블록 종류 9개 중 하나, 종류는 코어 8개(스탯 1 + 속성 7) 중 하나를 같은 확률로 고른다.
-    // 액티브 블록은 보스 처치 보상이라 여기서 만들지 않는다.
+    // 액티브 블록은 보스 처치 보상이라 여기서 만들지 않는다(CreateActiveBlock).
     public Block CreateBlock()
     {
         if (settings == null || settings.BlockShapes.Count == 0)
@@ -129,6 +153,10 @@ public class BlockManager : MonoBehaviour
         {
             cells = shape.GetCells(out coreCell);
         }
+        else if (ActiveBlockShapes.IsActiveBlockId(data.blockId))
+        {
+            cells = ActiveBlockShapes.GetCells(data.blockId - ActiveBlockShapes.FirstBlockId, out coreCell);
+        }
         else if (data.pieces != null && data.pieces.Count > 0)
         {
             // 저장된 조각 오프셋은 코어 칸이 (0,0)이다.
@@ -141,7 +169,8 @@ public class BlockManager : MonoBehaviour
             return null;
         }
 
-        string objectName = shape != null ? shape.name : "Block_Merged";
+        string objectName = shape != null ? shape.name
+            : ActiveBlockShapes.IsActiveBlockId(data.blockId) ? $"Block_Active_{data.blockId - ActiveBlockShapes.FirstBlockId + 1}" : "Block_Merged";
         Block block = CreateBlockObject(GetBlockType(data.Kind), objectName, cells, coreCell);
         if (block == null)
         {

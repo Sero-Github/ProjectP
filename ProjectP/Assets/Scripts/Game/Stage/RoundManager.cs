@@ -45,6 +45,9 @@ public class RoundManager : MonoBehaviour
     public bool IsPlaying => state == State.Playing;
     public bool IsBossRound => table != null && CurrentRound == table.GetLastRound(CurrentStage);
 
+    // 스테이지 보스(마지막 라운드)를 처치한 적이 있는지. 보스 최초 처치 보상 이후의 액티브 블록 드롭에 쓴다.
+    public bool IsBossCleared(int stage) => save != null && save.IsBossCleared(stage);
+
     // 몬스터 스탯 레벨. 1스테이지 10라운드는 10, 2스테이지 1라운드는 11이다. (👿 몬스터 3-1)
     public int Level => (CurrentStage - 1) * StageTable.RoundsPerStage + CurrentRound;
 

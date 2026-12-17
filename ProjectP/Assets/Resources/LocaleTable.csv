@@ -91,6 +91,10 @@ ACTIVE_HEAL,회복,
 ACTIVE_BOMB,폭탄,
 UI_ACTIVE_COOLDOWN,쿨타임 {0}초,{0} 초
 UI_ACTIVE_PER_ROUND,라운드당 {0}회,{0} 횟수
+SYSTEM_ACTIVE_SKILL_DUPLICATE,같은 액티브 스킬 블록은 가방에 하나만 배치할 수 있습니다.,Backpack (기획 문서 없음)
+UI_ACTIVE_OBTAINED,액티브 블록을 얻었습니다: {0},{0} 액티브 스킬 이름. ActiveSkillBar
+UI_ACTIVE_OBTAINED_DISASSEMBLED,액티브 블록({0})을 얻었지만 창고가 가득 차 자동 분해되었습니다.,{0} 액티브 스킬 이름. ActiveSkillBar
+UI_ACTIVE_LEVEL,Lv.{0},{0} 레벨. ActiveSkillBar
 
 # 보유 블록 오버레이
 UI_HELD_BLOCKS_TITLE,보유 블록,

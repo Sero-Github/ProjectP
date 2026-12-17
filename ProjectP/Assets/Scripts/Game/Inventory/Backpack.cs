@@ -23,6 +23,8 @@ public class Backpack : BlockGrid
     [Tooltip("잠긴 칸의 테두리와 바탕 색")]
     [SerializeField] private Color lockedOutlineColor = new Color(0f, 0f, 0f, 0.15f);
     [SerializeField] private Color lockedFillColor = new Color(0f, 0f, 0f, 0.25f);
+    [Tooltip("같은 액티브 스킬 블록을 하나 더 넣으려 할 때 띄울 안내 팝업")]
+    [SerializeField] private MessagePopup messagePopup;
 
     private Vector2Int unlockedSize;
 
@@ -134,6 +136,37 @@ public class Backpack : BlockGrid
     public override bool IsCellUsable(Vector2Int cell)
     {
         return cell.x < unlockedSize.x && cell.y < unlockedSize.y;
+    }
+
+    // 액티브 블록은 액티브 스킬 종류마다 모든 가방을 통틀어 하나만 넣을 수 있다.
+    // 드래그 중인 블록은 원래 가방에서 빠져 있으므로(Detach) 같은 블록을 옮기는 것은 막지 않는다.
+    public override bool TryAccept(Block block, UnityEngine.EventSystems.PointerEventData eventData)
+    {
+        if (block is ActiveSkillBlock active && HasPlacedActiveSkill(active.ActiveSkill, active))
+        {
+            // 드롭할 때 모든 대상에 차례로 묻기 때문에, 코어 조각이 이 가방 위에 있을 때만 팝업을 띄운다.
+            if (IsInBounds(GetCellAtWorldPoint(block.CoreWorldPosition)) && messagePopup != null)
+            {
+                messagePopup.Show(LocaleTable.Get("SYSTEM_ACTIVE_SKILL_DUPLICATE"));
+            }
+
+            return false;
+        }
+
+        return base.TryAccept(block, eventData);
+    }
+
+    private static bool HasPlacedActiveSkill(ActiveSkillType skill, Block except)
+    {
+        foreach (Block placed in GetAllPlacedBlocks())
+        {
+            if (placed != except && placed is ActiveSkillBlock other && other.ActiveSkill == skill)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected override void GetCellColors(Vector2Int cell, out Color outline, out Color fill)

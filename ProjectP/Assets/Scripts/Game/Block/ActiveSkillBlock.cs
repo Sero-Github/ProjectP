@@ -1,7 +1,9 @@
 using UnityEngine;
 
 // 액티브 블록. 스탯, 공격 스킬, 속성을 가지지 않고 액티브 스킬 하나만 가진다. ✨ 액티브 스킬 문서 2장을 따른다.
-// 기획이 초안이라 지금은 종류와 저장만 있다. 4·5칸 모양, 보스 처치 보상(드롭), 발동은 액티브 스킬 작업 때 넣는다.
+// - 모양은 4·5칸(ActiveBlockShapes)이며, 스테이지 보스 최초 처치 보상(확정)과 그 뒤 보스 라운드 오각형(1%)으로 얻는다(BlockDropper).
+// - 레벨은 블록 점수 / 5(최대 10)이다(BlockInfoText.GetActiveLevel). 발동은 ActiveSkillManager가 맡는다.
+// - 같은 액티브 스킬끼리 병합할 수 있다. 가방에는 액티브 스킬 종류마다 하나만 넣을 수 있다(Backpack).
 public class ActiveSkillBlock : Block
 {
     [SerializeField] private ActiveSkillType activeSkill;
@@ -17,10 +19,15 @@ public class ActiveSkillBlock : Block
         activeSkill = activeSkillType;
     }
 
-    // 병합 가능 여부가 기획에서 정해지지 않아(✨ 액티브 스킬 2장 작성 예정) 지금은 병합하지 않는다.
+    // 같은 액티브 스킬(회복끼리, 폭탄끼리)만 병합한다.
     public override MergeMismatch GetMergeMismatch(Block material)
     {
-        return MergeMismatch.NotMergeable;
+        if (material is not ActiveSkillBlock other)
+        {
+            return MergeMismatch.DifferentKind;
+        }
+
+        return other.activeSkill == activeSkill ? MergeMismatch.None : MergeMismatch.DifferentSkill;
     }
 
     public override void CopyKindDataFrom(Block source)

@@ -56,6 +56,63 @@ public class SkillManager : MonoBehaviour
     // 배치된 속성 블록의 속성 목록. 중복 없이 Element 순으로 정렬되어 있다.
     public IReadOnlyList<Element> Elements => elements;
 
+    // 배치된 액티브 블록. 가방에는 종류마다 하나만 들어가지만, 밸런스 테스트 씬처럼 여럿이면 점수가 가장 높은 블록을 쓴다.
+    private readonly Dictionary<ActiveSkillType, ActiveSkillBlock> activeSkills = new Dictionary<ActiveSkillType, ActiveSkillBlock>();
+
+    // 배치된 액티브 블록. 없으면 null이다.
+    public ActiveSkillBlock GetActiveSkillBlock(ActiveSkillType skill)
+    {
+        return activeSkills.TryGetValue(skill, out ActiveSkillBlock block) ? block : null;
+    }
+
+    // 한 속성의 속성 공격력 = 속성 공격력 스탯 + 그 속성 스킬 블록 점수의 합. 주 속성을 고를 때 쓴다.
+    public int GetElementPower(Element element)
+    {
+        int power = Stats.GetElementAttack(element);
+        foreach (var state in skills)
+        {
+            if (state.Element == element)
+            {
+                power += state.Score;
+            }
+        }
+
+        return power;
+    }
+
+    // 주 속성(⚡ 속성 2장): 속성 공격력(GetElementPower)이 가장 높은 속성. 같으면 Element 순서가 앞선 속성이다.
+    // 주황이 가장 높으면 다음으로 높은 속성을 쓰고, 다음 속성이 없으면 빨강이다. 속성 공격력이 모두 0이면 None이다.
+    public Element GetMainElement()
+    {
+        Element best = Element.None;
+        int bestPower = 0;
+        Element bestExceptOrange = Element.None;
+        int bestExceptOrangePower = 0;
+
+        for (Element element = Element.Red; element <= Element.Gray; element++)
+        {
+            int power = GetElementPower(element);
+            if (power > bestPower)
+            {
+                best = element;
+                bestPower = power;
+            }
+
+            if (element != Element.Orange && power > bestExceptOrangePower)
+            {
+                bestExceptOrange = element;
+                bestExceptOrangePower = power;
+            }
+        }
+
+        if (best != Element.Orange)
+        {
+            return best;
+        }
+
+        return bestExceptOrange != Element.None ? bestExceptOrange : Element.Red;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -114,9 +171,21 @@ public class SkillManager : MonoBehaviour
 
         skills.Clear();
         elements.Clear();
+        activeSkills.Clear();
 
         foreach (var block in blocks)
         {
+            if (block is ActiveSkillBlock active)
+            {
+                if (active.ActiveSkill != ActiveSkillType.None
+                    && (!activeSkills.TryGetValue(active.ActiveSkill, out ActiveSkillBlock current) || active.Score > current.Score))
+                {
+                    activeSkills[active.ActiveSkill] = active;
+                }
+
+                continue;
+            }
+
             if (block is not SkillBlock skillBlock)
             {
                 continue;
