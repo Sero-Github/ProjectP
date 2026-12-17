@@ -70,6 +70,28 @@ public class BlockManager : MonoBehaviour
         return block;
     }
 
+    // 밸런스 테스트 씬용 블록을 만든다. 가방에 넣지 않고 SkillManager.SetBlockOverride로 넘기며, 모양은 1칸이다.
+    // 종류별 정보와 점수는 만든 뒤 SetStat·SetSkill, SetTestScore로 바꾼다.
+    public T CreateTestBlock<T>() where T : Block
+    {
+        var block = CreateBlockObject<T>("Block_Test", new[] { Vector2Int.zero }, Vector2Int.zero);
+        if (block != null)
+        {
+            SetScore(block, 0, 0);
+        }
+
+        return block;
+    }
+
+    // 강화하지 않은(0강) 블록의 점수를 바꾼다. 밸런스 테스트 씬에서 쓴다.
+    public void SetTestScore(Block block, int baseScore)
+    {
+        if (block != null)
+        {
+            SetScore(block, baseScore, 0);
+        }
+    }
+
     // 병합 결과 블록을 만든다. 병합할 블록(target)과 같은 클래스이며 종류별 정보도 target을 따른다.
     // cells는 어떤 좌표계여도 되며 좌상단 기준으로 정렬된다. baseScore는 강화하지 않은 원본 점수이며, 만들어진 블록은 0강이다.
     public Block CreateMergedBlock(Block target, int mergeCount, int baseScore, IReadOnlyList<Vector2Int> cells, Vector2Int coreCell)

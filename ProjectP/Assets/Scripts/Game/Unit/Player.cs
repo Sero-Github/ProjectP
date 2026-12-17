@@ -8,6 +8,8 @@ public class Player : Unit
 
     // 체력이 0이 되면 발생합니다. RoundManager가 받아 이전 라운드로 되돌립니다.
     public static event Action Died;
+    // 라운드 시작 등으로 Revive가 호출되었을 때 발생합니다. 지원 크리쳐가 플레이어와 함께 다시 나타날 때 씁니다.
+    public static event Action Revived;
 
     [Header("피격")]
     [Tooltip("피격 후 대미지를 받지 않는 시간(초)")]
@@ -46,7 +48,10 @@ public class Player : Unit
     public float ContactKnockbackDistance => contactKnockbackDistance;
     public float ContactKnockbackDuration => contactKnockbackDuration;
 
-    protected override bool IsInvulnerable => Time.time < invulnerableUntil;
+    // 켜면 대미지를 받지 않는다. 밸런스 테스트 씬의 무적 토글이 쓰며, 게임에서는 쓰지 않는다.
+    public bool Invincible { get; set; }
+
+    protected override bool IsInvulnerable => Invincible || Time.time < invulnerableUntil;
 
     protected override void Awake()
     {
@@ -130,6 +135,7 @@ public class Player : Unit
         EndBlink();
         SetVisible(true);
         RestoreFullHp();
+        Revived?.Invoke();
     }
 
     protected override void OnDamaged(int applied)

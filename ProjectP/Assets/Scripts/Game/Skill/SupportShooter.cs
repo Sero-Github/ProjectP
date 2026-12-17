@@ -6,7 +6,7 @@ using UnityEngine;
 // 타격한 크리쳐는 쿨타임 동안 플레이어에게 돌아와 플레이어 주위를 돌고, 적이 없을 때도 그렇게 기다린다.
 // 타겟은 블록의 타격 우선순위로 고르되, 거리는 플레이어가 아니라 크리쳐의 지금 위치에서 잰다.
 // 쿨타임은 출격하는 순간의, 타격은 부딪치는 순간의 블록 스탯으로 정한다. 다른 속성의 크리쳐끼리는 쿨타임의 10% 간격을 두고 출격한다(SkillFireSpacing).
-// 플레이어가 죽으면(게임 오버) 크리쳐도 터지며 사라지고, 다음 라운드가 시작되면 다시 나타난다.
+// 플레이어가 죽으면(게임 오버) 크리쳐도 터지며 사라지고, 다음 라운드 시작 때 플레이어가 되살아나면(Player.Revived) 다시 나타난다.
 // 크리쳐는 프리팹 없이 코드로 만들고, 블록이 빠져 남는 크리쳐는 비활성화해 두었다가 다시 쓴다.
 public class SupportShooter : MonoBehaviour
 {
@@ -78,14 +78,14 @@ public class SupportShooter : MonoBehaviour
     {
         SkillManager.Changed += RebuildLanes;
         Player.Died += OnPlayerDied;
-        RoundManager.RoundStarted += OnRoundStarted;
+        Player.Revived += OnPlayerRevived;
     }
 
     private void OnDisable()
     {
         SkillManager.Changed -= RebuildLanes;
         Player.Died -= OnPlayerDied;
-        RoundManager.RoundStarted -= OnRoundStarted;
+        Player.Revived -= OnPlayerRevived;
     }
 
     // 게임 오버: 플레이어, 몬스터와 함께 크리쳐도 터지며 사라진다(🏰 스테이지 5).
@@ -101,8 +101,8 @@ public class SupportShooter : MonoBehaviour
         }
     }
 
-    // 다음 라운드가 시작되면 플레이어가 되살아나므로 크리쳐도 플레이어 위치에서 다시 나타난다.
-    private void OnRoundStarted(int stage, int round)
+    // 플레이어가 되살아나면(다음 라운드 시작) 크리쳐도 플레이어 위치에서 다시 나타난다.
+    private void OnPlayerRevived()
     {
         if (!playerDown)
         {
@@ -207,7 +207,7 @@ public class SupportShooter : MonoBehaviour
             // 크리쳐는 쿨타임과 관계없이 부딪친 적에게 대미지를 주므로, 타격은 매 프레임 지금 블록 스탯으로 정합니다.
             // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력으로 계산하므로 타격 대미지와 함께 넘깁니다.
             int elementAttack = blockStats.GetElementAttack(lane.Element) + skillScore.score + BonusElementAttack * skillScore.ElementAttackBonusCount;
-            var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack), lane.Element, elementAttack);
+            var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack), lane.Element, elementAttack, SkillType.Support);
 
             for (int i = 0; i < lane.Creatures.Count; i++)
             {

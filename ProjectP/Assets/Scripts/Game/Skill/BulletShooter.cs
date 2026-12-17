@@ -277,7 +277,7 @@ public class BulletShooter : MonoBehaviour
     private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int baseAttack, int bonusElementAttack)
     {
         int elementAttack = blockStats.GetElementAttack(lane.Element) + bonusElementAttack;
-        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack), lane.Element, elementAttack);
+        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack), lane.Element, elementAttack, lane.Skill);
     }
 
     private void FireBullets(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)

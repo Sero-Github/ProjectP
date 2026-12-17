@@ -17,6 +17,8 @@ public class Enemy : Unit
     public static event Action<Enemy> Killed;
     // 처치가 아닌 이유(플레이어 사망 등)로 사라졌을 때 발생합니다. 몬스터별 기록을 지울 때 Killed와 함께 구독합니다.
     public static event Action<Enemy> Despawned;
+    // 공격 스킬이나 속성 효과로 체력이 실제로 깎였을 때 발생합니다. (출처, 깎인 체력) 밸런스 테스트 씬이 출처별 대미지를 모을 때 씁니다.
+    public static event Action<DamageSource, int> DamageTaken;
 
     // 체력, 방어력, 공격력, 속도는 모두 이 데이터와 레벨로 계산합니다. 인스펙터의 Stats 값은 덮어씌워집니다.
     [SerializeField] private EnemyData data;
@@ -128,7 +130,7 @@ public class Enemy : Unit
 
         if (elementStatus == null)
         {
-            TakeDamage(hit.Damage);
+            ReportDamage(DamageSource.FromHit(hit), TakeDamage(hit.Damage));
             return;
         }
 
@@ -140,7 +142,7 @@ public class Enemy : Unit
 
         // 이 타격으로 죽어 풀로 돌아가도 폭발은 맞은 자리에서 일어난다.
         Vector2 position = transform.position;
-        TakeDamage(hit.Damage);
+        ReportDamage(DamageSource.FromHit(hit), TakeDamage(hit.Damage));
 
         if (result.ExplosionDamage > 0)
         {
@@ -168,11 +170,13 @@ public class Enemy : Unit
             return;
         }
 
-        // 감전, 독 대미지
+        // 감전, 독 대미지. 이 대미지로 죽으면 속성이 지워질 수 있으므로 출처를 먼저 정한다.
         int damage = elementStatus.Tick(Time.deltaTime);
         if (damage > 0)
         {
-            TakeDamage(damage);
+            Element element = elementStatus.Element;
+            var source = new DamageSource(element == Element.Yellow ? DamageKind.Shock : DamageKind.Poison, SkillType.None, element);
+            ReportDamage(source, TakeDamage(damage));
         }
     }
 
@@ -223,6 +227,14 @@ public class Enemy : Unit
         rb.MovePosition(next);
     }
 
+    private static void ReportDamage(DamageSource source, int applied)
+    {
+        if (applied > 0)
+        {
+            DamageTaken?.Invoke(source, applied);
+        }
+    }
+
     // 빨강 폭발. 반경 안의 다른 몬스터에게 속성 주입 없이 대미지를 준다.
     private void Explode(Vector2 center, int damage)
     {
@@ -237,7 +249,7 @@ public class Enemy : Unit
         {
             if (enemy != this && !enemy.IsDead && ((Vector2)enemy.transform.position - center).sqrMagnitude <= sqrRadius)
             {
-                enemy.TakeDamage(damage);
+                ReportDamage(new DamageSource(DamageKind.Explosion, SkillType.None, Element.Red), enemy.TakeDamage(damage));
             }
         }
 

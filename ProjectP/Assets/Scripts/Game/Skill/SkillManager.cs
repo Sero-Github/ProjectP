@@ -46,6 +46,8 @@ public class SkillManager : MonoBehaviour
 
     private readonly List<SkillState> skills = new List<SkillState>();
     private readonly List<Element> elements = new List<Element>();
+    // 가방 대신 쓸 블록 목록. null이면 가방에 배치된 블록을 쓴다. 밸런스 테스트 씬이 UI로 만든 블록을 넘길 때 쓴다.
+    private IReadOnlyList<Block> blockOverride;
 
     // 스탯 블록의 스탯 합계. 대미지, 쿨타임 공식도 여기서 계산한다.
     public BlockStatTotals Stats { get; private set; } = BlockStatTotals.Empty;
@@ -97,10 +99,17 @@ public class SkillManager : MonoBehaviour
         return settings != null ? settings.StatData : null;
     }
 
+    // 가방 대신 blocks로 상태를 만든다. null을 넘기면 다시 가방을 쓴다. 목록 내용을 바꾼 뒤에도 다시 불러야 반영된다.
+    public void SetBlockOverride(IReadOnlyList<Block> blocks)
+    {
+        blockOverride = blocks;
+        Rebuild(null);
+    }
+
     // 어느 가방이 바뀌어도 모든 가방(꺼진 탭 포함)의 블록으로 다시 계산한다. changed는 쓰지 않는다.
     private void Rebuild(Backpack changed)
     {
-        List<Block> blocks = Backpack.GetAllPlacedBlocks();
+        IReadOnlyList<Block> blocks = blockOverride ?? Backpack.GetAllPlacedBlocks();
         Stats = new BlockStatTotals(blocks, GetStatData());
 
         skills.Clear();
