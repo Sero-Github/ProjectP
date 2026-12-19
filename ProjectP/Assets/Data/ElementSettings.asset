@@ -29,5 +29,5 @@ MonoBehaviour:
   defenseReductionLinger: 5
   poisonDamagePercent: 10
   poisonMaxStacks: 5
-  knockbackDistanceMultiplier: 3
+  knockbackDistanceMultiplier: 1.5
   knockbackDuration: 0.2
