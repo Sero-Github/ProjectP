@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 38fb6b2d351841f5a20b4401324c4250, type: 3}
   m_Name: Support_Element
   m_EditorClassIdentifier: Assembly-CSharp::SupportData
-  cooldown: 10
+  cooldown: 1.5
   moveSpeed: 5
   creatureCount: 1
   attack: 10
