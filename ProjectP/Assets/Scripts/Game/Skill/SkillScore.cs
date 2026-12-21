@@ -26,6 +26,6 @@ public readonly struct SkillScore
     public int ElementAttackBonusCount { get; }
     // 두 번째 보너스(쿨타임 감소 5%)를 얻은 횟수. 세 스킬 모두 같은 종류이다.
     public int CooldownBonusCount { get; }
-    // 세 번째 보너스(스킬마다 다름)를 얻은 횟수. 탄환은 탄환 수, 광역 지대는 지속 시간·범위, 지원은 크리쳐 수가 오른다.
+    // 세 번째 보너스(스킬마다 다름)를 얻은 횟수. 탄환은 탄환 수, 파동은 지속 시간·범위, 지원은 크리쳐 수가 오른다.
     public int SkillBonusCount { get; }
 }

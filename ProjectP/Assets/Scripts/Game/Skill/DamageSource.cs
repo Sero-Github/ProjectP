@@ -1,7 +1,7 @@
 // 몬스터가 받은 대미지의 출처. Enemy.DamageTaken으로 알리며, 밸런스 테스트 씬이 출처별 대미지를 모을 때 쓴다.
 public enum DamageKind
 {
-    Skill,      // 공격 스킬의 직접 타격 (탄환, 광역 지대, 지원)
+    Skill,      // 공격 스킬의 직접 타격 (탄환, 파동, 지원)
     Explosion,  // 빨강 폭발
     Shock,      // 노랑 감전 공격
     Poison,     // 보라 독 지속 대미지

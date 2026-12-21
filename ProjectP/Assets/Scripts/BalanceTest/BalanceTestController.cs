@@ -52,7 +52,7 @@ public class BalanceTestController : MonoBehaviour
     public const float MaxSpawnDuration = 3600f;
     public const int MaxScore = 9999;
 
-    private static readonly SkillType[] SkillTypes = { SkillType.Bullet, SkillType.Area, SkillType.Support };
+    private static readonly SkillType[] SkillTypes = { SkillType.Bullet, SkillType.Wave, SkillType.Support };
     private static readonly Element[] Elements = { Element.Red, Element.Orange, Element.Yellow, Element.Green, Element.Blue, Element.Purple, Element.Gray };
     private static readonly TargetPriority[] Priorities = (TargetPriority[])Enum.GetValues(typeof(TargetPriority));
     private static readonly StatType[] StatTypes = Array.FindAll((StatType[])Enum.GetValues(typeof(StatType)), type => type != StatType.None);

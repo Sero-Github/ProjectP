@@ -42,7 +42,7 @@ public class SupportData : ScriptableObject
     [SerializeField] private float turnRadius = 0.5f;
 
     [Header("플레이어 주위 회전 (쿨타임 중, 적이 없을 때)")]
-    [Tooltip("플레이어 중심에서 크리쳐가 도는 원까지의 반지름(유닛). 플레이어 크기는 1이고, 광역 지대(지름 2)보다 바깥을 돌도록 2로 둡니다.")]
+    [Tooltip("플레이어 중심에서 크리쳐가 도는 원까지의 반지름(유닛). 플레이어 크기는 1이고, 옛 광역 지대(지름 2)보다 바깥을 돌도록 2로 두었습니다.")]
     [Min(0.05f)]
     [SerializeField] private float orbitRadius = 2f;
 

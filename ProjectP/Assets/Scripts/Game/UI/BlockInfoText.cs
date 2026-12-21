@@ -164,7 +164,7 @@ public static class BlockInfoText
         switch (skill)
         {
             case SkillType.Bullet: return LocaleTable.Get("SKILL_BULLET");
-            case SkillType.Area: return LocaleTable.Get("SKILL_AREA");
+            case SkillType.Wave: return LocaleTable.Get("SKILL_WAVE");
             case SkillType.Support: return LocaleTable.Get("SKILL_SUPPORT");
             default: return None;
         }

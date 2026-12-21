@@ -65,10 +65,14 @@ public class BlockSaveData
         ? (core == 0 ? BlockKind.Stat : BlockKind.Skill)
         : ParseEnum(kind, BlockKind.Stat);
     public StatType StatType => ParseEnum(stat, StatType.None);
-    // 광역 탄환은 광역 지대로 이름이 바뀌었다(2026-12-15). 옛 이름으로 저장된 블록도 광역 지대로 읽는다.
-    public SkillType SkillType => skill == LegacyAreaSkillName ? SkillType.Area : ParseEnum(skill, SkillType.None);
+    // 광역 탄환(AreaBullet)은 광역 지대(Area, 2026-12-15)를 거쳐 파동(Wave, 2026-12-21)으로 이름이 바뀌었다.
+    // 옛 이름으로 저장된 블록도 파동으로 읽는다.
+    public SkillType SkillType => IsLegacyWaveSkillName(skill) ? SkillType.Wave : ParseEnum(skill, SkillType.None);
 
-    private const string LegacyAreaSkillName = "AreaBullet";
+    private static bool IsLegacyWaveSkillName(string value)
+    {
+        return value == "AreaBullet" || value == "Area";
+    }
     public TargetPriority TargetPriority => ParseEnum(targetPriority, TargetPriority.Nearest);
     public ActiveSkillType ActiveSkillType => ParseEnum(activeSkill, ActiveSkillType.None);
 
