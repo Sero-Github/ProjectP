@@ -5,7 +5,7 @@ using UnityEngine;
 // 크리쳐는 각자 쿨타임을 가지고, 쿨타임이 끝날 때마다 다음 몬스터를 골라 출격시킨다.
 // 타격한 크리쳐는 쿨타임 동안 플레이어에게 돌아와 플레이어 주위를 돌고, 적이 없을 때도 그렇게 기다린다.
 // 타겟은 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위(SkillState.TargetPriority)로 고르되,
-// 거리는 플레이어가 아니라 크리쳐의 지금 위치에서 잰다. 한 속성의 크리쳐는 모두 같은 우선순위를 쓴다.
+// 거리는 근거리·위협 우선(동점 처리)은 크리쳐의 지금 위치에서, 원거리는 플레이어 위치에서 잰다(GetOrigin). 한 속성의 크리쳐는 모두 같은 우선순위를 쓴다.
 // 쿨타임은 출격하는 순간의, 타격은 부딪치는 순간의 블록 스탯으로 정한다. 다른 속성의 크리쳐끼리는 쿨타임의 10% 간격을 두고 출격한다(SkillFireSpacing).
 // 플레이어가 죽으면(게임 오버) 크리쳐도 터지며 사라지고, 다음 라운드 시작 때 플레이어가 되살아나면(Player.Revived) 다시 나타난다.
 // 크리쳐는 프리팹 없이 코드로 만들고, 블록이 빠져 남는 크리쳐는 비활성화해 두었다가 다시 쓴다.
@@ -232,9 +232,7 @@ public class SupportShooter : MonoBehaviour
             return;
         }
 
-        // 아직 나타나지 않은 크리쳐는 플레이어 위치에서 나타나므로 거리도 플레이어에서 잰다.
-        Vector2 origin = creature.IsHidden ? (Vector2)transform.position : (Vector2)creature.transform.position;
-        Enemy target = FindTarget(lane, lane.Priority, origin);
+        Enemy target = FindTarget(lane, lane.Priority, GetOrigin(lane.Priority, creature));
         if (target == null)
         {
             // 쏠 대상이 없으면 플레이어 주위를 돌며 기다리고, 적이 들어오는 즉시 출격합니다.
@@ -246,7 +244,18 @@ public class SupportShooter : MonoBehaviour
         spacing.Record(lane.Element);
     }
 
-    // 화면 안의 적 중 우선순위에 맞는 적. 거리는 origin(크리쳐 위치)에서 잰다.
+    // 타겟을 고를 때 거리를 재는 기준점.
+    // 근거리·위협 우선(최대 HP가 같을 때)은 크리쳐 위치: 가까운 적을 쳐서 날아가는 거리를 줄인다.
+    // 원거리는 플레이어 위치: 크리쳐 기준이면 원 위의 크리쳐에게 가장 먼 적이 뒤쪽 줄이 아닌 플레이어 반대편 적이 되기 때문이다.
+    // 아직 나타나지 않은 크리쳐는 플레이어 위치에서 나타나므로 늘 플레이어에서 잰다.
+    private Vector2 GetOrigin(TargetPriority priority, SupportCreature creature)
+    {
+        return priority == TargetPriority.Farthest || creature.IsHidden
+            ? (Vector2)transform.position
+            : (Vector2)creature.transform.position;
+    }
+
+    // 화면 안의 적 중 우선순위에 맞는 적. 거리는 origin(GetOrigin)에서 잰다.
     // 같은 lane의 다른 크리쳐가 돌진 중인 적은 다른 적이 없을 때만 고른다.
     private Enemy FindTarget(Lane lane, TargetPriority priority, Vector2 origin)
     {
