@@ -11,6 +11,9 @@ public class Player : Unit
     // 라운드 시작 등으로 Revive가 호출되었을 때 발생합니다. 지원 크리쳐가 플레이어와 함께 다시 나타날 때 씁니다.
     public static event Action Revived;
 
+    [Tooltip("플레이어 외곽선(자식 오브젝트). 피격 깜빡임과 사망 시 사라짐을 몸체와 같이 적용합니다.")]
+    [SerializeField] private SpriteRenderer outlineRenderer;
+
     [Header("피격")]
     [Tooltip("피격 후 대미지를 받지 않는 시간(초)")]
     [Min(0f)]
@@ -178,6 +181,11 @@ public class Player : Unit
             spriteRenderer.enabled = visible;
         }
 
+        if (outlineRenderer != null)
+        {
+            outlineRenderer.enabled = visible;
+        }
+
         if (bodyCollider != null)
         {
             bodyCollider.enabled = visible;
@@ -186,13 +194,19 @@ public class Player : Unit
 
     private void SetAlpha(float alpha)
     {
-        if (spriteRenderer == null)
+        SetAlpha(spriteRenderer, alpha);
+        SetAlpha(outlineRenderer, alpha);
+    }
+
+    private static void SetAlpha(SpriteRenderer renderer, float alpha)
+    {
+        if (renderer == null)
         {
             return;
         }
 
-        Color color = spriteRenderer.color;
+        Color color = renderer.color;
         color.a = alpha;
-        spriteRenderer.color = color;
+        renderer.color = color;
     }
 }
