@@ -8,10 +8,11 @@ using UnityEngine;
 public class SkillManager : MonoBehaviour
 {
     // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 스킬 점수. 스킬 점수는 해당 블록들의 블록 점수(강화 반영) 합이다.
-    // 타격 우선순위는 블록마다 다를 수 있으므로 조합 안의 우선순위를 중복 없이 모은다.
+    // 타격 우선순위는 블록마다 다를 수 있으므로 우선순위마다 블록 점수를 합산하고, 합계가 가장 높은 우선순위 하나를 쓴다(📦 가방 2장).
+    // 합계가 같으면 근거리 > 원거리 > 위협 우선 순(TargetPriority 선언 순)으로 고른다.
     public class SkillState
     {
-        private readonly List<TargetPriority> targetPriorities = new List<TargetPriority>();
+        private readonly List<PriorityScore> priorityScores = new List<PriorityScore>();
 
         public SkillState(SkillType skill, Element element)
         {
@@ -23,20 +24,46 @@ public class SkillManager : MonoBehaviour
         public Element Element { get; }
         public int BlockCount { get; private set; }
         public int Score { get; private set; }
-        // TargetPriority 순으로 정렬되어 있다.
-        public IReadOnlyList<TargetPriority> TargetPriorities => targetPriorities;
+        // 공격에 쓰는 타격 우선순위. 블록이 없으면 기본 값인 근거리다.
+        public TargetPriority TargetPriority => priorityScores.Count > 0 ? priorityScores[0].Priority : TargetPriority.Nearest;
+        // 우선순위별 점수 합계. 점수가 높은 순, 같으면 TargetPriority 선언 순으로 정렬되어 있다. 첫 항목이 TargetPriority다.
+        public IReadOnlyList<PriorityScore> PriorityScores => priorityScores;
 
         public void Add(int score, TargetPriority priority)
         {
             BlockCount++;
             Score += score;
 
-            if (!targetPriorities.Contains(priority))
+            int index = priorityScores.FindIndex(p => p.Priority == priority);
+            if (index >= 0)
             {
-                targetPriorities.Add(priority);
-                targetPriorities.Sort();
+                priorityScores[index] = new PriorityScore(priority, priorityScores[index].Score + score);
             }
+            else
+            {
+                priorityScores.Add(new PriorityScore(priority, score));
+            }
+
+            priorityScores.Sort(ComparePriorityScores);
         }
+
+        private static int ComparePriorityScores(PriorityScore a, PriorityScore b)
+        {
+            return a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Priority.CompareTo(b.Priority);
+        }
+    }
+
+    // 스킬·속성 조합 안에서 같은 타격 우선순위를 가진 블록들의 점수 합계.
+    public readonly struct PriorityScore
+    {
+        public PriorityScore(TargetPriority priority, int score)
+        {
+            Priority = priority;
+            Score = score;
+        }
+
+        public TargetPriority Priority { get; }
+        public int Score { get; }
     }
 
     public static SkillManager Instance { get; private set; }

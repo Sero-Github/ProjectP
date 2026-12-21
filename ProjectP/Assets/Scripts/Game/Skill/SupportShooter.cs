@@ -4,7 +4,8 @@ using UnityEngine;
 // 가방에 배치된 지원 스킬 블록의 속성마다 지원 크리쳐를 거느린다. ⚔️ 스킬 문서 3-4와 2026-12-06 회의록 1-2를 따르며 플레이어 오브젝트에 붙인다.
 // 크리쳐는 각자 쿨타임을 가지고, 쿨타임이 끝날 때마다 다음 몬스터를 골라 출격시킨다.
 // 타격한 크리쳐는 쿨타임 동안 플레이어에게 돌아와 플레이어 주위를 돌고, 적이 없을 때도 그렇게 기다린다.
-// 타겟은 블록의 타격 우선순위로 고르되, 거리는 플레이어가 아니라 크리쳐의 지금 위치에서 잰다.
+// 타겟은 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위(SkillState.TargetPriority)로 고르되,
+// 거리는 플레이어가 아니라 크리쳐의 지금 위치에서 잰다. 한 속성의 크리쳐는 모두 같은 우선순위를 쓴다.
 // 쿨타임은 출격하는 순간의, 타격은 부딪치는 순간의 블록 스탯으로 정한다. 다른 속성의 크리쳐끼리는 쿨타임의 10% 간격을 두고 출격한다(SkillFireSpacing).
 // 플레이어가 죽으면(게임 오버) 크리쳐도 터지며 사라지고, 다음 라운드 시작 때 플레이어가 되살아나면(Player.Revived) 다시 나타난다.
 // 크리쳐는 프리팹 없이 코드로 만들고, 블록이 빠져 남는 크리쳐는 비활성화해 두었다가 다시 쓴다.
@@ -21,14 +22,9 @@ public class SupportShooter : MonoBehaviour
         public Element Element { get; }
         // 같은 속성 지원 블록의 스킬 점수 합계.
         public int Score { get; set; }
-        // 같은 속성 지원 블록들의 타격 우선순위(중복 없음). 여러 개면 크리쳐마다 번갈아 맡는다.
-        public List<TargetPriority> Priorities { get; } = new List<TargetPriority>();
+        // 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위.
+        public TargetPriority Priority { get; set; } = TargetPriority.Nearest;
         public List<SupportCreature> Creatures { get; } = new List<SupportCreature>();
-
-        public TargetPriority GetPriority(int creatureIndex)
-        {
-            return Priorities.Count > 0 ? Priorities[creatureIndex % Priorities.Count] : TargetPriority.Nearest;
-        }
     }
 
     // 쿨타임 감소 상한선이 정해지기 전까지, 매 프레임 출격하지 않도록 최소 쿨타임만 둡니다.
@@ -141,8 +137,7 @@ public class SupportShooter : MonoBehaviour
             Lane lane = previous.Find(l => l.Element == state.Element) ?? new Lane(state.Element);
             previous.Remove(lane);
             lane.Score = state.Score;
-            lane.Priorities.Clear();
-            lane.Priorities.AddRange(state.TargetPriorities);
+            lane.Priority = state.TargetPriority;
             lanes.Add(lane);
 
             var skillScore = new SkillScore(lane.Score);
@@ -214,7 +209,7 @@ public class SupportShooter : MonoBehaviour
                 SupportCreature creature = lane.Creatures[i];
                 if (creature.NeedsTarget)
                 {
-                    TryLaunch(lane, i, creature, blockStats, skillScore);
+                    TryLaunch(lane, creature, blockStats, skillScore);
                 }
 
                 creature.Tick(deltaTime, transform.position, hit);
@@ -223,7 +218,7 @@ public class SupportShooter : MonoBehaviour
     }
 
     // 쿨타임이 끝난 크리쳐에게 다음 타겟을 정해 출격시킨다.
-    private void TryLaunch(Lane lane, int creatureIndex, SupportCreature creature, BlockStatTotals blockStats, SkillScore skillScore)
+    private void TryLaunch(Lane lane, SupportCreature creature, BlockStatTotals blockStats, SkillScore skillScore)
     {
         // 돌진 중 타격한 뒤의 쿨타임은 출격하는 순간의 블록 스탯으로 정합니다.
         float cooldown = Mathf.Max(MinCooldown,
@@ -239,7 +234,7 @@ public class SupportShooter : MonoBehaviour
 
         // 아직 나타나지 않은 크리쳐는 플레이어 위치에서 나타나므로 거리도 플레이어에서 잰다.
         Vector2 origin = creature.IsHidden ? (Vector2)transform.position : (Vector2)creature.transform.position;
-        Enemy target = FindTarget(lane, lane.GetPriority(creatureIndex), origin);
+        Enemy target = FindTarget(lane, lane.Priority, origin);
         if (target == null)
         {
             // 쏠 대상이 없으면 플레이어 주위를 돌며 기다리고, 적이 들어오는 즉시 출격합니다.
@@ -279,7 +274,7 @@ public class SupportShooter : MonoBehaviour
             float distance = ((Vector2)position - origin).sqrMagnitude;
             int maxHp = enemy.MaxHp;
             if (best == null || (bestAvoided && !avoided)
-                || (bestAvoided == avoided && IsBetter(priority, distance, maxHp, bestDistance, bestMaxHp)))
+                || (bestAvoided == avoided && TargetPriorityRules.Compare(priority, distance, maxHp, bestDistance, bestMaxHp) < 0))
             {
                 best = enemy;
                 bestAvoided = avoided;
@@ -289,20 +284,6 @@ public class SupportShooter : MonoBehaviour
         }
 
         return best;
-    }
-
-    // ⚔️ 스킬 문서 4장. 위협 우선은 최대 HP가 같으면 가까운 적을 고른다.
-    private static bool IsBetter(TargetPriority priority, float distance, int maxHp, float bestDistance, int bestMaxHp)
-    {
-        switch (priority)
-        {
-            case TargetPriority.Farthest:
-                return distance > bestDistance;
-            case TargetPriority.HighestHp:
-                return maxHp > bestMaxHp || (maxHp == bestMaxHp && distance < bestDistance);
-            default:
-                return distance < bestDistance;
-        }
     }
 
     private static bool IsTargeted(Lane lane, Enemy enemy)

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 // 마우스를 올린 대상의 설명을 커서 오른쪽 위에 띄우는 오버레이 창.
 // - 블록: 블록이 OnPointerEnter / OnPointerExit에서 Show / Hide를 부른다. 드래그 중에는 띄우지 않는다.
-// - 그 밖의 UI(보유 블록 수 등): ShowText로 제목, 상태, 본문 줄을 직접 넘긴다.
+// - 그 밖의 UI(보유 블록 수 등): ShowText로 제목, 상태, 본문 줄을 직접 넘긴다. 줄 구분 없는 본문은 ShowBody로 넘긴다.
 // 창이 화면 오른쪽이나 위쪽을 벗어나면 커서 왼쪽이나 아래쪽으로 옮긴다.
 // 창 루트의 피벗은 (0, 0)이어야 하고, 부모는 화면 전체를 덮는 RectTransform이어야 한다.
 // 창의 그래픽은 모두 Raycast Target을 꺼야 한다. 켜 두면 창이 커서를 가려 대상의 Exit/Enter가 반복된다.
@@ -83,6 +83,15 @@ public class BlockTooltip : MonoBehaviour
         }
 
         Instance.ShowInternal(owner, title, state, sb.ToString());
+    }
+
+    // 본문을 (이름, 값) 줄로 나누지 않고 그대로 쓴다. 이미 owner의 설명을 띄우고 있으면 내용만 바꾼다.
+    public static void ShowBody(Behaviour owner, string title, string state, string body)
+    {
+        if (Instance != null && owner != null)
+        {
+            Instance.ShowInternal(owner, title, state, body);
+        }
     }
 
     public static bool IsShowing(Behaviour owner)

@@ -23,23 +23,31 @@ public class BulletShooter : MonoBehaviour
         public Element Element { get; }
         // 같은 스킬, 같은 속성 블록의 스킬 점수 합계. 무속성은 0이다.
         public int Score { get; set; }
+        // 같은 스킬, 같은 속성 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위. 무속성은 기본 값인 근거리다.
+        // 광역 지대는 적을 조준하지 않으므로 쓰지 않는다.
+        public TargetPriority Priority { get; set; } = TargetPriority.Nearest;
         public float CooldownTimer { get; set; }
     }
 
     // 조준할 적 후보와 정렬 기준. 정렬 중에 바뀌지 않으므로 모을 때 한 번만 계산한다.
+    // 정렬 비교 델리게이트를 하나만 두기 위해 이번 조준의 타격 우선순위도 후보마다 같이 넣는다.
     private readonly struct TargetCandidate
     {
-        public TargetCandidate(Enemy enemy, bool targeted, float sqrDistance)
+        public TargetCandidate(Enemy enemy, bool targeted, float sqrDistance, int maxHp, TargetPriority priority)
         {
             Enemy = enemy;
             Targeted = targeted;
             SqrDistance = sqrDistance;
+            MaxHp = maxHp;
+            Priority = priority;
         }
 
         public Enemy Enemy { get; }
         // 이번 프레임에 다른 lane이 이미 조준한 적이면 true.
         public bool Targeted { get; }
         public float SqrDistance { get; }
+        public int MaxHp { get; }
+        public TargetPriority Priority { get; }
     }
 
     // 메서드 그룹을 Sort에 바로 넘기면 호출마다 델리게이트가 할당되므로 한 번만 만들어 둔다.
@@ -169,6 +177,7 @@ public class BulletShooter : MonoBehaviour
             Lane lane = previous.Find(l => l.Skill == state.Skill && l.Element == state.Element)
                 ?? new Lane(state.Skill, state.Element);
             lane.Score = state.Score;
+            lane.Priority = state.TargetPriority;
             lanes.Add(lane);
         }
 
@@ -233,7 +242,7 @@ public class BulletShooter : MonoBehaviour
         int projectileCount = isArea
             ? 1
             : GetBulletData(lane).ProjectileCount + BulletBonusProjectileCount * skillScore.SkillBonusCount;
-        CollectTargets(projectileCount);
+        CollectTargets(projectileCount, lane.Priority);
         if (targets.Count == 0)
         {
             // 화면에 적이 없으면 쿨타임은 흐르지 않고, 적이 들어오는 즉시 발사(광역 지대는 생성)합니다.
@@ -306,10 +315,10 @@ public class BulletShooter : MonoBehaviour
         AttackZoneSystem.SpawnArea(transform.position, radius, duration, areaData.ZoneGrowTime, areaData.ZoneShrinkTime, hit);
     }
 
-    // 화면 안의 적 중 가까운 순으로 최대 count마리를 중복 없이 고릅니다.
+    // 화면 안의 적 중 타격 우선순위(⚔️ 스킬 문서 4장)에 맞는 순으로 최대 count마리를 중복 없이 고릅니다.
     // 이번 프레임에 다른 lane이 이미 조준한 적은 뒤로 미뤄, 적이 충분하면 서로 다른 적을 노리고 모자라면 겹쳐 노립니다.
-    // 정렬 기준(조준 여부, 거리)은 후보마다 한 번만 계산해 두고, 비교할 때마다 transform.position과 HashSet을 읽지 않습니다.
-    private void CollectTargets(int count)
+    // 정렬 기준(조준 여부, 거리, 최대 HP)은 후보마다 한 번만 계산해 두고, 비교할 때마다 transform.position과 HashSet을 읽지 않습니다.
+    private void CollectTargets(int count, TargetPriority priority)
     {
         targets.Clear();
         candidates.Clear();
@@ -323,7 +332,7 @@ public class BulletShooter : MonoBehaviour
             Vector3 position = enemy.transform.position;
             if (IsOnScreen(position))
             {
-                candidates.Add(new TargetCandidate(enemy, targetedThisFrame.Contains(enemy), ((Vector2)position - origin).sqrMagnitude));
+                candidates.Add(new TargetCandidate(enemy, targetedThisFrame.Contains(enemy), ((Vector2)position - origin).sqrMagnitude, enemy.MaxHp, priority));
             }
         }
 
@@ -338,7 +347,7 @@ public class BulletShooter : MonoBehaviour
         candidates.Clear();
     }
 
-    // 조준하지 않은 적이 먼저, 같으면 가까운 적이 먼저다.
+    // 조준하지 않은 적이 먼저, 같으면 타격 우선순위에 맞는 적이 먼저다. 한 번의 정렬에서 후보의 우선순위는 모두 같다.
     private static int CompareCandidates(TargetCandidate a, TargetCandidate b)
     {
         if (a.Targeted != b.Targeted)
@@ -346,7 +355,7 @@ public class BulletShooter : MonoBehaviour
             return a.Targeted ? 1 : -1;
         }
 
-        return a.SqrDistance.CompareTo(b.SqrDistance);
+        return TargetPriorityRules.Compare(a.Priority, a.SqrDistance, a.MaxHp, b.SqrDistance, b.MaxHp);
     }
 
     private bool IsOnScreen(Vector3 position)
