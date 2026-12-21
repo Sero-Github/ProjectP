@@ -10,8 +10,10 @@ public class Enemy : Unit
     private static readonly List<Enemy> actives = new List<Enemy>();
     public static IReadOnlyList<Enemy> Actives => actives;
 
-    // 폭발 대상을 고를 때 쓰는 actives 복사본. 폭발로 죽은 몬스터가 actives에서 빠져도 순회가 깨지지 않게 한다.
-    private static readonly List<Enemy> explosionTargets = new List<Enemy>();
+    // 폭발, 감전 공격 대상을 고를 때 쓰는 actives 복사본. 대미지로 죽은 몬스터가 actives에서 빠져도 순회가 깨지지 않게 한다.
+    private static readonly List<Enemy> effectTargets = new List<Enemy>();
+    // 감전 공격이 이어진 위치(맞은 순서). 연출에 넘긴다.
+    private static readonly List<Vector2> shockPoints = new List<Vector2>();
     // 범위 버프를 거는 살아 있는 몬스터(사각형). 👿 몬스터 4-3
     private static readonly List<Enemy> buffProviders = new List<Enemy>();
 
@@ -69,8 +71,6 @@ public class Enemy : Unit
     }
     // 속성 주입 상태. ElementSettings가 연결되지 않았으면 null이다.
     public EnemyElementStatus ElementStatus => elementStatus;
-    // 노랑(감전) 속성으로 공격 속도가 느려진 배율. 공격 간격을 이 값으로 나눈다.
-    public float AttackSpeedMultiplier => elementStatus != null ? elementStatus.AttackSpeedMultiplier : 1f;
     // 몸체 콜라이더를 감싸는 원의 반지름. 공격 지대나 지원 크리쳐에 닿았는지 계산할 때 쓴다.
     public float BodyRadius
     {
@@ -201,7 +201,7 @@ public class Enemy : Unit
             spriteRenderer.color = GetElementColor(elementStatus.Element);
         }
 
-        // 이 타격으로 죽어 풀로 돌아가도 폭발은 맞은 자리에서 일어난다.
+        // 이 타격으로 죽어 풀로 돌아가도 폭발과 감전 공격은 맞은 자리에서 일어난다.
         Vector2 position = transform.position;
         ReportDamage(DamageSource.FromHit(hit), TakeDamage(hit.Damage));
 
@@ -209,6 +209,8 @@ public class Enemy : Unit
         {
             Explode(position, result.ExplosionDamage);
         }
+
+        ShockChain(position, result.Shock);
 
         if (result.KnockbackMultiplier > 0f && !IsDead)
         {
@@ -239,14 +241,14 @@ public class Enemy : Unit
             return;
         }
 
-        // 감전, 독 대미지. 이 대미지로 죽으면 속성이 지워질 수 있으므로 출처를 먼저 정한다.
-        int damage = elementStatus.Tick(Time.deltaTime);
-        if (damage > 0)
+        // 독 대미지와, 노랑이 주입된 동안 반복하는 감전 공격. 한 프레임에는 둘 중 하나만 생긴다.
+        EnemyElementStatus.TickResult tick = elementStatus.Tick(Time.deltaTime);
+        if (tick.PoisonDamage > 0)
         {
-            Element element = elementStatus.Element;
-            var source = new DamageSource(element == Element.Yellow ? DamageKind.Shock : DamageKind.Poison, SkillType.None, element);
-            ReportDamage(source, TakeDamage(damage));
+            ReportDamage(new DamageSource(DamageKind.Poison, SkillType.None, Element.Purple), TakeDamage(tick.PoisonDamage));
         }
+
+        ShockChain(transform.position, tick.Shock);
     }
 
     private void FixedUpdate()
@@ -275,7 +277,7 @@ public class Enemy : Unit
             if (contactTimer <= 0f)
             {
                 Player target = contactTarget;
-                contactTimer = data.ContactInterval / AttackSpeedMultiplier;
+                contactTimer = data.ContactInterval;
 
                 // 대미지를 주면 살짝 밀려난다. 플레이어가 무적이거나 방어력에 모두 막혀 대미지가 0이면 밀려나지 않는다.
                 // 막힌 공격도 쿨타임은 소모한다. 무적 중에 닿은 몬스터는 ContactInterval 뒤에 다시 때린다.
@@ -418,11 +420,11 @@ public class Enemy : Unit
         float radius = elementSettings.ExplosionRadius;
         ElementExplosionEffect.Play(center, radius, GetElementColor(Element.Red));
 
-        explosionTargets.Clear();
-        explosionTargets.AddRange(actives);
+        effectTargets.Clear();
+        effectTargets.AddRange(actives);
 
         float sqrRadius = radius * radius;
-        foreach (Enemy enemy in explosionTargets)
+        foreach (Enemy enemy in effectTargets)
         {
             if (enemy != this && !enemy.IsDead && ((Vector2)enemy.transform.position - center).sqrMagnitude <= sqrRadius)
             {
@@ -430,7 +432,72 @@ public class Enemy : Unit
             }
         }
 
-        explosionTargets.Clear();
+        effectTargets.Clear();
+    }
+
+    // 노랑 감전 공격(⚡ 속성 3-3). 이 몬스터가 첫 번째 대상이고, 마지막으로 맞은 적에서 반경 안의 가장 가깝고 아직 안 맞은 적으로
+    // 대상 수만큼 이어 간다. 속성 주입 없이 대미지만 준다. 이 몬스터가 타격으로 이미 죽었어도 첫 대상으로 세고 맞은 자리에서 이어 간다.
+    private void ShockChain(Vector2 origin, EnemyElementStatus.ShockAttack shock)
+    {
+        if (!shock.Exists || shock.Damage <= 0)
+        {
+            return;
+        }
+
+        var source = new DamageSource(DamageKind.Shock, SkillType.None, Element.Yellow);
+        shockPoints.Clear();
+        shockPoints.Add(origin);
+
+        effectTargets.Clear();
+        effectTargets.AddRange(actives);
+        effectTargets.Remove(this);
+
+        if (!IsDead)
+        {
+            ReportDamage(source, TakeDamage(shock.Damage));
+        }
+
+        float sqrRadius = elementSettings.ShockChainRadius * elementSettings.ShockChainRadius;
+        Vector2 current = origin;
+        for (int count = 1; count < shock.TargetCount; count++)
+        {
+            int nearest = -1;
+            float nearestSqr = 0f;
+            for (int i = 0; i < effectTargets.Count; i++)
+            {
+                Enemy enemy = effectTargets[i];
+                if (enemy.IsDead)
+                {
+                    continue;
+                }
+
+                float sqr = ((Vector2)enemy.transform.position - current).sqrMagnitude;
+                if (sqr <= sqrRadius && (nearest < 0 || sqr < nearestSqr))
+                {
+                    nearest = i;
+                    nearestSqr = sqr;
+                }
+            }
+
+            if (nearest < 0)
+            {
+                break;
+            }
+
+            // 맞은 적은 후보에서 뺀다. 순서는 상관없으므로 마지막 항목과 바꿔 뺀다.
+            Enemy target = effectTargets[nearest];
+            effectTargets[nearest] = effectTargets[effectTargets.Count - 1];
+            effectTargets.RemoveAt(effectTargets.Count - 1);
+
+            // 이 대미지로 죽어 풀로 돌아가도 다음 적은 맞은 자리에서 찾는다.
+            current = target.transform.position;
+            shockPoints.Add(current);
+            ReportDamage(source, target.TakeDamage(shock.Damage));
+        }
+
+        effectTargets.Clear();
+        ElementShockEffect.Play(shockPoints, GetElementColor(Element.Yellow));
+        shockPoints.Clear();
     }
 
     // 회색 넉백. 플레이어 반대 방향으로 (이동 속도 * 배율 * multiplier)만큼 밀려난다.

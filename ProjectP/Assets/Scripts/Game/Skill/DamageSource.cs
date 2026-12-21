@@ -3,7 +3,7 @@ public enum DamageKind
 {
     Skill,      // 공격 스킬의 직접 타격 (탄환, 광역 지대, 지원)
     Explosion,  // 빨강 폭발
-    Shock,      // 노랑 감전 지속 대미지
+    Shock,      // 노랑 감전 공격
     Poison,     // 보라 독 지속 대미지
     ActiveBomb, // 액티브 스킬 폭탄
 }

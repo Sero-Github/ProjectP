@@ -95,16 +95,22 @@ public class SkillManager : MonoBehaviour
     // 한 속성의 속성 공격력 = 속성 공격력 스탯 + 그 속성 스킬 블록 점수의 합. 주 속성을 고를 때 쓴다.
     public int GetElementPower(Element element)
     {
-        int power = Stats.GetElementAttack(element);
+        return Stats.GetElementAttack(element) + GetElementBlockScore(element);
+    }
+
+    // 한 속성의 스킬 블록 점수 합(모든 스킬). 스탯 블록은 넣지 않는다.
+    public int GetElementBlockScore(Element element)
+    {
+        int score = 0;
         foreach (var state in skills)
         {
             if (state.Element == element)
             {
-                power += state.Score;
+                score += state.Score;
             }
         }
 
-        return power;
+        return score;
     }
 
     // 주 속성(⚡ 속성 2장): 속성 공격력(GetElementPower)이 가장 높은 속성. 같으면 Element 순서가 앞선 속성이다.

@@ -64,7 +64,9 @@ public class EnemyEditor : Editor
             EditorGUILayout.EnumPopup("주입된 속성", status.Element);
             EditorGUILayout.TextField("스택별 속성 공격력", status.Stacks.Count > 0 ? string.Join(", ", status.Stacks) : "-");
             EditorGUILayout.FloatField("이동 속도 배율", status.MoveSpeedMultiplier);
-            EditorGUILayout.FloatField("공격 속도 배율", status.AttackSpeedMultiplier);
+            bool shocked = status.Element == Element.Yellow;
+            EditorGUILayout.IntField("감전 블록 점수", status.ShockBlockScore);
+            EditorGUILayout.FloatField("다음 감전 공격까지(초)", shocked ? Mathf.Max(0f, status.ShockTimeRemaining) : 0f);
             EditorGUILayout.FloatField("방어력 감소", status.DefenseReduction);
             EditorGUILayout.FloatField("파랑 잔여 시간(초)", Mathf.Max(0f, status.LingeringTime));
         }

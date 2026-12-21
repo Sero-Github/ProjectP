@@ -198,9 +198,10 @@ public class ActiveSkillManager : MonoBehaviour
         BlockStatTotals stats = skillManager != null ? skillManager.Stats : BlockStatTotals.Empty;
         Element main = skillManager != null ? skillManager.GetMainElement() : Element.None;
         int elementAttack = main != Element.None ? skillManager.GetElementPower(main) : 0;
+        int blockScore = main != Element.None ? skillManager.GetElementBlockScore(main) : 0;
 
         int damage = Mathf.FloorToInt(stats.ApplyDamage(settings.BombBaseAttack, elementAttack) * settings.GetBombCoefficient(level) + 0.0001f);
-        var hit = new ElementHit(damage, main, elementAttack, SkillType.None, DamageKind.ActiveBomb);
+        var hit = new ElementHit(damage, main, elementAttack, blockScore, SkillType.None, DamageKind.ActiveBomb);
 
         // 무속성이면 배경을 옅은 회색으로 바꾼다.
         Color color = main != Element.None && BlockManager.Instance != null

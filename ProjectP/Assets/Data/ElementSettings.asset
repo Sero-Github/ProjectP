@@ -16,10 +16,12 @@ MonoBehaviour:
   explosionRadius: 1.5
   orangeExtraStacks: 1
   orangeKnockbackMultiplier: 1.5
-  shockDamagePercent: 5
-  attackSlowBase: 5
-  attackSlowPer100: 5
-  attackSlowMax: 40
+  shockDamageRatio: 0.35
+  shockBaseTargets: 3
+  shockTargetScoreUnit: 100
+  shockMaxTargets: 10
+  shockChainRadius: 1.5
+  shockInterval: 3
   moveSlowBase: 10
   moveSlowPer100: 5
   moveSlowMax: 40

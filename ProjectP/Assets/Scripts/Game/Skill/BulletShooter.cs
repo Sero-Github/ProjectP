@@ -282,11 +282,11 @@ public class BulletShooter : MonoBehaviour
         return lane.Element == Element.None ? basicData : elementData;
     }
 
-    // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력으로 계산하므로 타격 대미지와 함께 넘깁니다.
+    // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력과 블록 점수(스킬 점수)로 계산하므로 타격 대미지와 함께 넘깁니다.
     private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int baseAttack, int bonusElementAttack)
     {
         int elementAttack = blockStats.GetElementAttack(lane.Element) + bonusElementAttack;
-        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack), lane.Element, elementAttack, lane.Skill);
+        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack), lane.Element, elementAttack, lane.Score, lane.Skill);
     }
 
     private void FireBullets(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
