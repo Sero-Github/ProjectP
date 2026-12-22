@@ -23,9 +23,14 @@ public class BulletData : ScriptableObject
     [Min(0)]
     [SerializeField] private int attack = 10;
 
+    [Tooltip("탄환 대미지 계수. 대미지 = (공격력 + 속성 공격력) × 이 값 × (1 + 대미지 증가%). 속성 효과(폭발, 감전, 독 등)에는 적용되지 않습니다.")]
+    [Min(0f)]
+    [SerializeField] private float damageCoefficient = 1f;
+
     public float Cooldown => cooldown;
     public float MoveSpeed => moveSpeed;
     public int ProjectileCount => projectileCount;
     public int Pierce => pierce;
     public int Attack => attack;
+    public float DamageCoefficient => damageCoefficient;
 }

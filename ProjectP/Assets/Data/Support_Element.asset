@@ -16,6 +16,7 @@ MonoBehaviour:
   moveSpeed: 5
   creatureCount: 1
   attack: 10
+  damageCoefficient: 0.8
   creatureSize: 0.4
   dashAcceleration: 8
   returnDeceleration: 3

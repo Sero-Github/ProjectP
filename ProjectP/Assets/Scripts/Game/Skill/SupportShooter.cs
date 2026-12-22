@@ -202,7 +202,7 @@ public class SupportShooter : MonoBehaviour
             // 크리쳐는 쿨타임과 관계없이 부딪친 적에게 대미지를 주므로, 타격은 매 프레임 지금 블록 스탯으로 정합니다.
             // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력과 블록 점수(스킬 점수)로 계산하므로 타격 대미지와 함께 넘깁니다.
             int elementAttack = blockStats.GetElementAttack(lane.Element) + skillScore.score + BonusElementAttack * skillScore.ElementAttackBonusCount;
-            var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack), lane.Element, elementAttack, skillScore.score, SkillType.Support);
+            var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack, data.DamageCoefficient), lane.Element, elementAttack, skillScore.score, SkillType.Support);
 
             for (int i = 0; i < lane.Creatures.Count; i++)
             {

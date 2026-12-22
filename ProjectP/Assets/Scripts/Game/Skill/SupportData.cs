@@ -24,6 +24,10 @@ public class SupportData : ScriptableObject
     [Min(0)]
     [SerializeField] private int attack = 10;
 
+    [Tooltip("지원 대미지 계수. 대미지 = (공격력 + 속성 공격력) × 이 값 × (1 + 대미지 증가%). 속성 효과(폭발, 감전, 독 등)에는 적용되지 않습니다.")]
+    [Min(0f)]
+    [SerializeField] private float damageCoefficient = 0.8f;
+
     [Header("임시값 (문서에 수치 없음)")]
     [Tooltip("크리쳐 크기(유닛). 화살촉 모양의 뾰족한 끝에서 뒤쪽 꼭짓점까지의 길이입니다.")]
     [Min(0.01f)]
@@ -64,6 +68,7 @@ public class SupportData : ScriptableObject
     public float MoveSpeed => moveSpeed;
     public int CreatureCount => creatureCount;
     public int Attack => attack;
+    public float DamageCoefficient => damageCoefficient;
     public float CreatureSize => creatureSize;
     public float DashAcceleration => dashAcceleration;
     public float ReturnDeceleration => returnDeceleration;

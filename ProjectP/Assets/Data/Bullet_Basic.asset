@@ -17,3 +17,4 @@ MonoBehaviour:
   projectileCount: 1
   pierce: 0
   attack: 10
+  damageCoefficient: 1

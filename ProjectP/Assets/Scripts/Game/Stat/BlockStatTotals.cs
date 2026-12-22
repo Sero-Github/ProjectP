@@ -59,13 +59,15 @@ public class BlockStatTotals
         return Get(StatType.ElementAttack_1 + (element - Element.Red));
     }
 
-    // 실제 적용 대미지 = (공격력 + 속성 공격력) * (1 + 대미지 증가%). 공격력은 스킬 기본 공격력에 공격력 스탯을 더한 값이다.
-    // elementAttack은 속성 공격력 스탯과 스킬 점수로 얻은 속성 공격력의 합이며, 무속성 공격은 0이다. 소수점 이하는 버린다.
-    public int ApplyDamage(int baseAttack, int elementAttack = 0)
+    // 실제 적용 대미지 = (공격력 + 속성 공격력) * 스킬 대미지 계수 * (1 + 대미지 증가%). 공격력은 스킬 기본 공격력에 공격력 스탯을 더한 값이다.
+    // elementAttack은 속성 공격력 스탯과 스킬 점수로 얻은 속성 공격력의 합이며, 무속성 공격은 0이다.
+    // 소수점 이하는 마지막에 한 번만 버린다.
+    public int ApplyDamage(int baseAttack, int elementAttack = 0, float coefficient = 1f)
     {
         int attack = baseAttack + Get(StatType.Attack) + elementAttack;
-        // 10 * 1.1이 10.999...로 계산되어 10이 되지 않도록 작은 오차를 더한다.
-        return Mathf.FloorToInt(attack * (1f + Get(StatType.DamageIncrease) * 0.01f) + 0.0001f);
+        // 10 * 1.1이 10.999...로 계산되어 10이 되지 않도록 작은 오차를 더한다. 큰 대미지에서도 맞도록 double로 계산한다.
+        double damage = attack * (double)coefficient * (100 + Get(StatType.DamageIncrease)) / 100;
+        return (int)System.Math.Floor(damage + 0.0001);
     }
 
     // 실제 스킬 쿨타임 = 스킬 쿨타임 * ([1 - 쿨타임 감소1] * [1 - 쿨타임 감소2] ...)

@@ -284,16 +284,16 @@ public class BulletShooter : MonoBehaviour
     }
 
     // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력과 블록 점수(스킬 점수)로 계산하므로 타격 대미지와 함께 넘깁니다.
-    private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int baseAttack, int bonusElementAttack)
+    private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int baseAttack, float damageCoefficient, int bonusElementAttack)
     {
         int elementAttack = blockStats.GetElementAttack(lane.Element) + bonusElementAttack;
-        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack), lane.Element, elementAttack, lane.Score, lane.Skill);
+        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack, damageCoefficient), lane.Element, elementAttack, lane.Score, lane.Skill);
     }
 
     private void FireBullets(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
     {
         BulletData data = GetBulletData(lane);
-        ElementHit hit = CreateHit(lane, blockStats, data.Attack,
+        ElementHit hit = CreateHit(lane, blockStats, data.Attack, data.DamageCoefficient,
             skillScore.score + BulletBonusElementAttack * skillScore.ElementAttackBonusCount);
 
         foreach (Enemy target in targets)
@@ -308,7 +308,7 @@ public class BulletShooter : MonoBehaviour
     // 파동의 최대 지름과 커지는 시간은 생성 순간의 범위, 지속 시간 증가 스탯과 스킬 점수 보너스로 정합니다.
     private void SpawnWave(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
     {
-        ElementHit hit = CreateHit(lane, blockStats, waveData.Attack,
+        ElementHit hit = CreateHit(lane, blockStats, waveData.Attack, waveData.DamageCoefficient,
             skillScore.score + WaveBonusElementAttack * skillScore.ElementAttackBonusCount);
         float radius = blockStats.ApplyRange(waveData.WaveDiameter * 0.5f, WaveBonusRangePercent * skillScore.SkillBonusCount);
         float duration = blockStats.ApplyDuration(waveData.WaveDuration, WaveBonusDurationPercent * skillScore.SkillBonusCount);
