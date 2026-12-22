@@ -20,6 +20,13 @@ public static class BlockScore
         return baseScore + baseScore * bonusPercent / 100;
     }
 
+    // 병합에 필요한 큐브 = 병합 결과 블록 점수 × 점수 1당 큐브. 결과 30점이면 900이다. (🧱 블록 병합 3장)
+    public static int GetMergeCost(int resultScore, int cubePerScore)
+    {
+        long cost = (long)Mathf.Max(0, resultScore) * Mathf.Max(0, cubePerScore);
+        return cost > int.MaxValue ? int.MaxValue : (int)cost;
+    }
+
     // 남은 병합 횟수 = 최대 합 − 지금까지 병합한 횟수. 0보다 작아지지 않는다.
     public static int GetRemainingMerges(int mergeCount, int maxMergeCount)
     {

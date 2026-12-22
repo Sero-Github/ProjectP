@@ -45,6 +45,10 @@ public class RoundManager : MonoBehaviour
     public bool IsPlaying => state == State.Playing;
     public bool IsBossRound => table != null && CurrentRound == table.GetLastRound(CurrentStage);
 
+    // 최고 도달 스테이지, 라운드. 불러오기 전이면 0이다. 드롭 블록의 해금 기준이다. (🏰 스테이지 6)
+    public int BestStage => save != null ? save.bestStage : 0;
+    public int BestRound => save != null ? save.bestRound : 0;
+
     // 스테이지 보스(마지막 라운드)를 처치한 적이 있는지. 보스 최초 처치 보상 이후의 액티브 블록 드롭에 쓴다.
     public bool IsBossCleared(int stage) => save != null && save.IsBossCleared(stage);
 

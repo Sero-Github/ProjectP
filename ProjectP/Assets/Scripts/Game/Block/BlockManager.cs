@@ -11,6 +11,10 @@ public class BlockManager : MonoBehaviour
     [Tooltip("블록 모양 프리팹, 코어 색상, 스탯 계수 등 블록 생성 설정")]
     [SerializeField] private BlockSettings settings;
 
+    // 드롭할 때마다 해금된 스킬과 속성을 담는 목록.
+    private readonly List<SkillType> unlockedSkills = new List<SkillType>();
+    private readonly List<Element> unlockedElements = new List<Element>();
+
     // 연결되지 않았으면 null이다.
     public BlockSettings Settings => settings;
 
@@ -21,6 +25,10 @@ public class BlockManager : MonoBehaviour
         if (settings == null)
         {
             Debug.LogError($"{name}: BlockSettings가 연결되지 않았습니다.", this);
+        }
+        else if (settings.UnlockSettings == null)
+        {
+            Debug.LogError($"{settings.name}: BlockUnlockSettings가 연결되지 않아 스탯 블록만 드롭됩니다.", settings);
         }
     }
 
@@ -48,7 +56,8 @@ public class BlockManager : MonoBehaviour
         return block;
     }
 
-    // 드롭 블록을 만든다. 모양은 블록 종류 9개 중 하나, 종류는 코어 8개(스탯 1 + 속성 7) 중 하나를 같은 확률로 고른다.
+    // 드롭 블록을 만든다. 모양은 블록 종류 9개 중 하나를 같은 확률로 고른다.
+    // 종류는 스탯과 해금된 스킬 중 하나를 같은 확률로 고르고, 스킬이면 해금된 속성 중 하나를 같은 확률로 고른다. (🧱 블록 4-2)
     // 액티브 블록은 보스 처치 보상이라 여기서 만들지 않는다(CreateActiveBlock).
     public Block CreateBlock()
     {
@@ -65,10 +74,10 @@ public class BlockManager : MonoBehaviour
         }
 
         List<Vector2Int> cells = shape.GetCells(out Vector2Int coreCell);
-        int core = UnityEngine.Random.Range(0, settings.CoreCount);
+        SkillType skill = PickDropSkill();
 
         Block block;
-        if (core == 0)
+        if (skill == SkillType.None)
         {
             // 스탯 수치는 블록 점수 × BlockStatData 계수로 계산하므로 종류만 고른다.
             var statBlock = CreateBlockObject<StatBlock>(shape.name, cells, coreCell);
@@ -78,8 +87,9 @@ public class BlockManager : MonoBehaviour
         else
         {
             // 스킬 점수는 블록 점수를 쓰므로 스킬 종류, 속성, 타격 우선순위만 고른다.
+            Element element = unlockedElements[UnityEngine.Random.Range(0, unlockedElements.Count)];
             var skillBlock = CreateBlockObject<SkillBlock>(shape.name, cells, coreCell);
-            skillBlock?.SetSkill((Element)core, SkillBlock.GetRandomSkillType(), SkillBlock.GetRandomTargetPriority());
+            skillBlock?.SetSkill(element, skill, SkillBlock.GetRandomTargetPriority());
             block = skillBlock;
         }
 
@@ -92,6 +102,26 @@ public class BlockManager : MonoBehaviour
         SetScore(block, BlockScore.FromCells(block.PieceCount, settings.ScorePerCell), 0);
         ApplyColor(block);
         return block;
+    }
+
+    // 스탯(None)과 해금된 스킬 중 하나를 고른다. 해금 기준은 최고 도달 라운드이다.
+    // 스킬과 속성 중 하나라도 해금된 것이 없으면 스킬 블록을 만들 수 없으므로 스탯이다.
+    private SkillType PickDropSkill()
+    {
+        RoundManager round = RoundManager.Instance;
+        if (settings.UnlockSettings == null || round == null)
+        {
+            return SkillType.None;
+        }
+
+        settings.UnlockSettings.GetUnlocked(round.BestStage, round.BestRound, unlockedSkills, unlockedElements);
+        if (unlockedSkills.Count == 0 || unlockedElements.Count == 0)
+        {
+            return SkillType.None;
+        }
+
+        int pick = UnityEngine.Random.Range(0, unlockedSkills.Count + 1);
+        return pick == 0 ? SkillType.None : unlockedSkills[pick - 1];
     }
 
     // 밸런스 테스트 씬용 블록을 만든다. 가방에 넣지 않고 SkillManager.SetBlockOverride로 넘기며, 모양은 1칸이다.

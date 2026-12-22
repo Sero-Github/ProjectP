@@ -5,8 +5,7 @@ using UnityEngine;
 // 스킬 점수는 따로 두지 않고 블록 점수(Score)를 쓴다(SkillManager가 같은 스킬·속성 블록의 점수를 더한다).
 public class SkillBlock : Block
 {
-    // 드롭할 때 고를 스킬 종류와 타격 우선순위. 스킬 None은 제외한다.
-    private static readonly SkillType[] SkillTypes = Array.FindAll((SkillType[])Enum.GetValues(typeof(SkillType)), type => type != SkillType.None);
+    // 드롭할 때 고를 타격 우선순위. 스킬 종류와 속성은 해금된 것 중에서 BlockManager가 고른다.
     private static readonly TargetPriority[] TargetPriorities = (TargetPriority[])Enum.GetValues(typeof(TargetPriority));
 
     [SerializeField] private Element element;
@@ -21,11 +20,6 @@ public class SkillBlock : Block
     public override BlockKind Kind => BlockKind.Skill;
     // 속성 색은 코어 색상 목록의 속성 번호(1~7)이다.
     public override int ColorIndex => (int)element;
-
-    public static SkillType GetRandomSkillType()
-    {
-        return SkillTypes[UnityEngine.Random.Range(0, SkillTypes.Length)];
-    }
 
     // 옵션별 드롭 확률이 정해지기 전까지는 같은 확률로 고른다(🗺️ 개발 계획 7장 결정 7).
     public static TargetPriority GetRandomTargetPriority()

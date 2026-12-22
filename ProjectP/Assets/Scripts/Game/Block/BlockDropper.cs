@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// 적을 처치하면 일정 확률로 무작위 블록을 만들어 창고에 넣는다. 창고가 가득 차 있으면 자동 분해해 큐브로 바꾼다.
+// 적을 처치하면 BlockSettings의 드롭률로 무작위 블록을 만들어 창고에 넣는다. 창고가 가득 차 있으면 자동 분해해 큐브로 바꾼다.
 // 액티브 블록(🧱 블록 4-2, ✨ 액티브 스킬)은 따로 준다.
 // - 스테이지 보스를 처음 처치하면 확정으로 하나 준다. 이때는 창고 최대 칸을 넘더라도 창고에 넣는다.
 // - 그 뒤로는 보스 라운드에서 액티브 블록 드롭 확률(EnemyData, 오각형 1%)을 가진 적을 처치할 때 그 확률로 준다.
@@ -11,7 +11,6 @@ public class BlockDropper : MonoBehaviour
     // 액티브 블록을 얻었을 때. (블록, 창고가 가득 차 자동 분해되었는지) 분해되었으면 블록은 이미 없어졌다.
     public static event Action<ActiveSkillType, bool> ActiveBlockObtained;
 
-    [SerializeField, Range(0f, 1f)] private float dropChance = 0.3f;
     // 인벤토리 패널이 꺼져 있으면 Storage.Instance가 아직 없으므로 인스펙터에서 연결해 둔다.
     [SerializeField] private Storage storage;
 
@@ -33,18 +32,19 @@ public class BlockDropper : MonoBehaviour
     {
         TryDropActiveBlock(enemy);
 
-        if (UnityEngine.Random.value >= dropChance)
+        BlockManager blockManager = BlockManager.Instance;
+        if (blockManager == null || blockManager.Settings == null || UnityEngine.Random.value * 100f >= blockManager.Settings.DropRatePercent)
         {
             return;
         }
 
         Storage target = Target;
-        if (target == null || BlockManager.Instance == null)
+        if (target == null)
         {
             return;
         }
 
-        Block block = BlockManager.Instance.CreateBlock();
+        Block block = blockManager.CreateBlock();
         if (block == null)
         {
             return;

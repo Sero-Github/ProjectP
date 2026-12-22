@@ -5,10 +5,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // 병합 결과 미리보기. 두 병합 슬롯의 블록을 칸 좌표 그대로 합친 모양을 보여준다.
-// 드롭 대상으로 등록하지 않고, 미리보기 블록은 raycast를 꺼서 직접 조작할 수 없다.
-public class MergeResultSlot : BlockGrid
+// 드롭 대상으로 등록하지 않고, 미리보기 블록은 raycast를 꺼서 직접 조작할 수 없다. 대신 결과 칸에 마우스를 올리면 결과 블록의 설명 창을 띄운다.
+// 병합에는 결과 블록 점수에 비례한 큐브가 든다. 큐브가 부족하면 결과는 보여주되 병합할 수 없다. (🧱 블록 병합 3장, 7장)
+public class MergeResultSlot : BlockGrid, IPointerEnterHandler, IPointerExitHandler
 {
     // 병합 불가 메시지는 LocaleTable(Resources/LocaleTable.csv)의 SYSTEM_MERGE_* 키로 읽는다.
+    // {0} 필요 큐브
+    private const string CostKey = "UI_CUBE_COST";
 
     // 병합할 블록(좌측). 결과 블록의 종류와 종류별 정보는 이 블록을 따른다.
     [SerializeField] private MergeSlot targetSlot;
@@ -22,14 +25,30 @@ public class MergeResultSlot : BlockGrid
     [SerializeField] private Button mergeButton;
     // 소모 블록이 액티브 블록이면 병합 전에 띄울 확인 팝업 (✨ 액티브 스킬 4장)
     [SerializeField] private ConfirmPopup confirmPopup;
+    [Tooltip("병합에 필요한 큐브를 보여 줄 텍스트(선택)")]
+    [SerializeField] private TMP_Text costText;
+    [SerializeField] private Color costColor = new Color(0.4f, 0.4f, 0.4f, 1f);
+    [SerializeField] private Color notEnoughColor = new Color(0.86f, 0.27f, 0.27f, 1f);
 
     private static readonly Vector2Int[] NeighborDirections =
     {
         Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
     };
 
+    // 병합 조건(큐브 제외)이 맞을 때만 있다.
     private Block previewBlock;
+    // 큐브까지 충분해 병합할 수 있는지.
     private bool canMerge;
+    private bool isPointerOver;
+
+    // 칸 이미지로 마우스를 받는다. 이때는 아직 미리보기 블록이 없어 칸 이미지만 켜진다.
+    protected override void OnInitialized()
+    {
+        foreach (var image in GetComponentsInChildren<Image>(true))
+        {
+            image.raycastTarget = true;
+        }
+    }
 
     // base를 호출하지 않아 BlockDropTargets에 등록되지 않는다.
     protected override void OnEnable()
@@ -44,6 +63,7 @@ public class MergeResultSlot : BlockGrid
             materialSlot.Changed += RefreshPreview;
         }
 
+        CubeWallet.Changed += OnCubesChanged;
         RefreshPreview();
     }
 
@@ -58,6 +78,35 @@ public class MergeResultSlot : BlockGrid
         {
             materialSlot.Changed -= RefreshPreview;
         }
+
+        CubeWallet.Changed -= OnCubesChanged;
+        isPointerOver = false;
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (eventData.dragging)
+        {
+            return;
+        }
+
+        isPointerOver = true;
+        BlockTooltip.Show(previewBlock);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        isPointerOver = false;
+        if (previewBlock != null)
+        {
+            BlockTooltip.Hide(previewBlock);
+        }
+    }
+
+    // 병합 화면을 연 채 자동 분해 등으로 큐브가 바뀌면 병합할 수 있는지만 다시 확인한다.
+    private void OnCubesChanged(int amount)
+    {
+        RefreshCost();
     }
 
     public override bool TryAccept(Block block, PointerEventData eventData)
@@ -82,14 +131,53 @@ public class MergeResultSlot : BlockGrid
     public void RefreshPreview()
     {
         UpdatePreview();
+        RefreshCost();
+
+        if (isPointerOver)
+        {
+            BlockTooltip.Show(previewBlock);
+        }
+    }
+
+    // 필요 큐브와 병합 버튼을 갱신한다. 큐브가 부족하면 결과는 그대로 두고 경고 메시지를 띄운다.
+    // 결과가 없으면 경고 메시지는 UpdatePreview가 정한 그대로 둔다.
+    private void RefreshCost()
+    {
+        if (previewBlock == null)
+        {
+            canMerge = false;
+            SetCostText(string.Empty, costColor);
+        }
+        else
+        {
+            int cost = GetMergeCost(previewBlock);
+            canMerge = CubeWallet.CanAfford(cost);
+            SetInvalidMessage(canMerge ? null : LocaleTable.Get("SYSTEM_MERGE_NOT_ENOUGH_CUBE"));
+            SetCostText(LocaleTable.Format(CostKey, cost), canMerge ? costColor : notEnoughColor);
+        }
+
         SetMergeButtonInteractable(canMerge);
     }
 
-    // 미리보기 블록을 다시 만들고, 만들어졌으면 canMerge를 켠다.
+    private static int GetMergeCost(Block result)
+    {
+        BlockSettings settings = BlockManager.Instance != null ? BlockManager.Instance.Settings : null;
+        return settings != null ? BlockScore.GetMergeCost(result.Score, settings.MergeCubePerScore) : 0;
+    }
+
+    private void SetCostText(string text, Color color)
+    {
+        if (costText != null)
+        {
+            costText.text = text;
+            costText.color = color;
+        }
+    }
+
+    // 병합 조건(큐브 제외)이 맞으면 미리보기 블록을 다시 만든다.
     private void UpdatePreview()
     {
         ClearPreview();
-        canMerge = false;
 
         Block target = targetSlot != null ? targetSlot.Block : null;
         Block material = materialSlot != null ? materialSlot.Block : null;
@@ -117,10 +205,9 @@ public class MergeResultSlot : BlockGrid
 
         PlaceBlock(previewBlock, targetSlot.CoreCell);
         previewBlock.SetInteractable(false);
-        canMerge = true;
     }
 
-    // [병합] 버튼: 두 슬롯의 블록을 소모하고 병합된 블록을 창고로 보낸다.
+    // [병합] 버튼: 큐브를 쓰고 두 슬롯의 블록을 소모하고 병합된 블록을 창고로 보낸다.
     // 소모 블록이 액티브 블록이면 얻기 어려운 블록이므로 확인 팝업에서 [예]를 눌러야 병합한다.
     public void OnClickMerge()
     {
@@ -159,6 +246,13 @@ public class MergeResultSlot : BlockGrid
         Block result = CreateResultBlock(target, material, cells);
         if (result == null)
         {
+            return;
+        }
+
+        // 큐브가 바뀌면 RoundManager가 다음 프레임에 저장하므로 병합 결과도 함께 저장된다.
+        if (!CubeWallet.TrySpend(GetMergeCost(result)))
+        {
+            Destroy(result.gameObject);
             return;
         }
 
@@ -201,7 +295,7 @@ public class MergeResultSlot : BlockGrid
 
     // 블록 종류별 조건(Block.GetMergeMismatch)이 맞고, 소모 블록이 원본 블록이고,
     // 병합할 블록에 남은 병합 횟수(최대 합 − 합)가 있으며, 합친 칸이 하나로 이어져 있어야 병합할 수 있다.
-    // 큐브 비용 조건은 데이터가 생기면 추가한다.
+    // 큐브가 충분한지는 결과를 보여준 뒤에 RefreshCost가 따로 확인한다.
     // 병합할 수 있으면 null, 없으면 경고 메시지를 반환한다.
     private string GetMergeInvalidReason(Block target, Block material, HashSet<Vector2Int> cells)
     {

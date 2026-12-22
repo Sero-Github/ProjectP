@@ -20,6 +20,14 @@ public class BlockSettings : ScriptableObject
     [Tooltip("스탯별 점수 1당 수치. 스탯 수치 = 블록 점수 × 이 값. 비어 있으면 기본 계수(속성 공격력 3, 나머지 1)를 씁니다.")]
     [SerializeField] private BlockStatData statData;
 
+    [Tooltip("드롭 블록의 스킬·속성이 해금되는 스테이지 - 라운드. 비어 있으면 스탯 블록만 드롭됩니다.")]
+    [SerializeField] private BlockUnlockSettings unlockSettings;
+
+    [Header("블록 드롭")]
+    [Tooltip("몬스터를 처치할 때 블록이 드롭될 확률(%). 0.5를 입력하면 0.5%입니다. 보스의 액티브 블록 확률은 EnemyData에서 정합니다.")]
+    [Range(0f, 100f)]
+    [SerializeField] private float dropRatePercent = 0.5f;
+
     [Header("블록 점수")]
     [Tooltip("블록 한 칸당 점수. 원본 블록 점수 = 칸 수 × 이 값")]
     [Min(0)]
@@ -29,16 +37,23 @@ public class BlockSettings : ScriptableObject
     [Min(0)]
     [SerializeField] private int maxMergeCount = 3;
 
+    [Tooltip("병합 결과 블록 점수 1당 필요한 큐브. 병합 비용 = 결과 블록 점수 × 이 값")]
+    [Min(0)]
+    [SerializeField] private int mergeCubePerScore = 30;
+
     [Tooltip("1강마다 원본 점수(3합 0강)에 더해지는 비율(%)")]
     [Min(0)]
     [SerializeField] private int enhanceRatePercent = 20;
 
     public IReadOnlyList<BlockShape> BlockShapes => blockPrefabs;
     public GameObject BlockPiecePrefab => blockPiecePrefab;
-    public int CoreCount => coreColors.Count;
     public BlockStatData StatData => statData;
+    public BlockUnlockSettings UnlockSettings => unlockSettings;
+    // 몬스터를 처치할 때 블록이 드롭될 확률(%).
+    public float DropRatePercent => dropRatePercent;
     public int ScorePerCell => scorePerCell;
     public int MaxMergeCount => maxMergeCount;
+    public int MergeCubePerScore => mergeCubePerScore;
     public int EnhanceRatePercent => enhanceRatePercent;
 
     // 블록 번호(1부터)에 맞는 모양 프리팹. 없으면(병합 블록) null이다.
