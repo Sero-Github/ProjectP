@@ -290,11 +290,11 @@ public class BlockManager : MonoBehaviour
         block.ApplyColor(GetColorForCore(block.ColorIndex));
     }
 
-    // 남은 병합 횟수 = 최대 합 − 합. 블록은 설정 에셋을 모르므로 최대 합은 BlockSettings에서 가져온다.
+    // 남은 병합 횟수 = 최대 합 − 합. 병합할 수 없는 종류(액티브 블록)는 0이다. 블록은 설정 에셋을 모르므로 최대 합은 BlockSettings에서 가져온다.
     // 블록 설정이 없으면 0이며, 이때는 병합 블록을 조립할 조각 프리팹도 없어 병합할 수 없다.
     public int GetRemainingMerges(Block block)
     {
-        if (block == null || settings == null)
+        if (block == null || settings == null || !block.IsMergeable)
         {
             return 0;
         }

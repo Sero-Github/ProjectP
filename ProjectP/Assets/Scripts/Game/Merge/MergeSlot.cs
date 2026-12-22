@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// 병합 화면의 블록 슬롯. 즐겨찾기 블록은 받지 않는다. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
+// 병합 화면의 블록 슬롯. 즐겨찾기 블록은 받지 않고, 병합할 수 없는 액티브 블록은 안내 팝업을 띄우고 받지 않는다. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
 // 블록이 들어오거나 빠지면 BlockGrid.Changed가 호출되어 병합 결과 미리보기가 갱신된다.
 // 병합 화면을 닫아도 올려 둔 블록은 남아 있으며, 창고 최대 칸을 셀 때 보유 블록으로 함께 센다(Storage.HeldCount).
 // 병합할 블록 슬롯(isTargetSlot)은 다음을 더 맡는다.
@@ -11,6 +11,7 @@ using UnityEngine.EventSystems;
 public class MergeSlot : BlockGrid
 {
     private const string NoRemainingCountKey = "SYSTEM_MERGE_TARGET_NO_REMAINING_COUNT";
+    private const string NotMergeableKey = "SYSTEM_MERGE_NOT_MERGEABLE";
 
     [Tooltip("병합할 블록(좌측) 슬롯이면 체크합니다. 소모 블록 슬롯은 비워 둡니다.")]
     [SerializeField] private bool isTargetSlot;
@@ -141,6 +142,17 @@ public class MergeSlot : BlockGrid
 
         Vector2Int cell = GetCellAtWorldPoint(block.CoreWorldPosition);
 
+        // 액티브 블록은 두 슬롯 모두 받지 않는다. 코어 조각이 이 슬롯 위에 있을 때만 팝업을 띄운다.
+        if (!block.IsMergeable)
+        {
+            if (IsInBounds(cell))
+            {
+                ShowMessage(NotMergeableKey);
+            }
+
+            return false;
+        }
+
         // 남은 병합 횟수가 없으면 어떤 재료로도 병합할 수 없으므로 병합할 블록 슬롯에 넣지 않는다.
         // 드롭할 때 모든 대상에 차례로 묻기 때문에, 코어 조각이 이 슬롯 위에 있을 때만 팝업을 띄운다.
         // 슬롯에 있던 블록을 바꾸기 전에 검사해, 기존 블록은 그대로 둔다.
@@ -178,6 +190,24 @@ public class MergeSlot : BlockGrid
         PlaceBlock(block, cell);
         Storage.Instance.AddBlock(existing);
         return true;
+    }
+
+    // 안내 팝업은 병합할 블록 슬롯에만 연결되어 있으므로, 이 슬롯에 없으면 다른 병합 슬롯의 팝업을 쓴다.
+    private void ShowMessage(string key)
+    {
+        MessagePopup popup = messagePopup;
+        foreach (var slot in instances)
+        {
+            if (popup == null && slot != null)
+            {
+                popup = slot.messagePopup;
+            }
+        }
+
+        if (popup != null)
+        {
+            popup.Show(LocaleTable.Get(key));
+        }
     }
 
     // 슬롯의 블록을 없앤다. 병합 재료로 소모될 때 쓴다.

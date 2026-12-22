@@ -83,6 +83,9 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     // BlockSettings의 코어 색상 목록에서 이 블록이 쓸 색의 번호. 0은 스탯 블록 색, 1~7은 속성 색이다.
     public abstract int ColorIndex { get; }
 
+    // 병합할 수 있는 종류인지. 액티브 블록은 병합할 수 없다. (🧱 블록 병합 3장)
+    public virtual bool IsMergeable => true;
+
     // 이 블록(병합할 블록)에 material(소모 블록)을 병합할 때, 블록 종류에 따라 다른 조건이 맞는지 본다.
     // 소모 블록이 원본인지, 남은 병합 횟수, 인접 여부처럼 모든 블록에 같은 조건은 MergeResultSlot이 검사한다.
     public abstract MergeMismatch GetMergeMismatch(Block material);
