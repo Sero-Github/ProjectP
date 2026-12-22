@@ -16,8 +16,8 @@ MonoBehaviour:
   hpMultiplier: 5
   baseAttack: 1
   attackMultiplier: 2.1
-  baseDefense: 0
-  defenseMultiplier: 0
+  baseDefense: 10
+  defenseMultiplier: 5
   moveSpeed: 0.2
   contactInterval: 1
   activeBlockDropChance: 0.01

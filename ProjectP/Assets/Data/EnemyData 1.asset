@@ -17,7 +17,7 @@ MonoBehaviour:
   baseAttack: 0
   attackMultiplier: 1
   baseDefense: 0
-  defenseMultiplier: 0
+  defenseMultiplier: 1.5
   moveSpeed: 1.2
   contactInterval: 1
   activeBlockDropChance: 0
