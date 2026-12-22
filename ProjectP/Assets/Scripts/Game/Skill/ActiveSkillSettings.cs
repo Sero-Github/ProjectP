@@ -18,6 +18,41 @@ public class ActiveSkillSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float healPercentPerLevel = 0.05f;
 
+    [Header("회복 연출")]
+    [Tooltip("십자와 플레이어 번쩍임의 색. 십자 테두리는 이 색의 어두운 색으로 보입니다.")]
+    [SerializeField] private Color healColor = new Color(0.25f, 0.8f, 0.3f, 1f);
+
+    [Tooltip("한 번 회복할 때 나오는 십자 개수")]
+    [Min(1)]
+    [SerializeField] private int healCrossCount = 7;
+
+    [Tooltip("첫 십자부터 마지막 십자가 나오기까지의 시간(초). 0이면 한꺼번에 나옵니다.")]
+    [Min(0f)]
+    [SerializeField] private float healCrossSpawnTime = 0.4f;
+
+    [Tooltip("십자 하나가 나타나서 사라지기까지의 시간(초)")]
+    [Min(0.05f)]
+    [SerializeField] private float healCrossLifetime = 0.8f;
+
+    [Tooltip("십자가 사라질 때까지 올라가는 거리(유닛)")]
+    [Min(0f)]
+    [SerializeField] private float healCrossRise = 1f;
+
+    [Tooltip("십자 한 변의 최소 크기(유닛). 최소와 최대 사이에서 무작위로 정합니다.")]
+    [Min(0.01f)]
+    [SerializeField] private float healCrossMinSize = 0.2f;
+
+    [Tooltip("십자 한 변의 최대 크기(유닛)")]
+    [Min(0.01f)]
+    [SerializeField] private float healCrossMaxSize = 0.35f;
+
+    [Tooltip("십자를 그릴 Sorting Order. 플레이어 몸체(0)·외곽선(1)·지원 크리쳐(2)보다 앞에 그립니다.")]
+    [SerializeField] private int healCrossSortingOrder = 5;
+
+    [Tooltip("플레이어 몸체가 회복 색으로 번쩍였다가 원래 색으로 돌아오는 시간(초). 0이면 번쩍이지 않습니다.")]
+    [Min(0f)]
+    [SerializeField] private float healFlashDuration = 0.2f;
+
     [Header("폭탄")]
     [Tooltip("사용 키")]
     [SerializeField] private Key bombKey = Key.T;
@@ -52,6 +87,15 @@ public class ActiveSkillSettings : ScriptableObject
     public Key HealKey => healKey;
     public float HealCooldown => healCooldown;
     public float HealPercentPerLevel => healPercentPerLevel;
+    public Color HealColor => healColor;
+    public int HealCrossCount => healCrossCount;
+    public float HealCrossSpawnTime => healCrossSpawnTime;
+    public float HealCrossLifetime => healCrossLifetime;
+    public float HealCrossRise => healCrossRise;
+    public float HealCrossMinSize => Mathf.Min(healCrossMinSize, healCrossMaxSize);
+    public float HealCrossMaxSize => Mathf.Max(healCrossMinSize, healCrossMaxSize);
+    public int HealCrossSortingOrder => healCrossSortingOrder;
+    public float HealFlashDuration => healFlashDuration;
     public Key BombKey => bombKey;
     public int BombUsesPerRound => bombUsesPerRound;
     public int BombBaseAttack => bombBaseAttack;

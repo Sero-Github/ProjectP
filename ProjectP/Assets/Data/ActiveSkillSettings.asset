@@ -15,6 +15,15 @@ MonoBehaviour:
   healKey: 32
   healCooldown: 30
   healPercentPerLevel: 0.05
+  healColor: {r: 0.25, g: 0.8, b: 0.3, a: 1}
+  healCrossCount: 7
+  healCrossSpawnTime: 0.4
+  healCrossLifetime: 0.8
+  healCrossRise: 1
+  healCrossMinSize: 0.2
+  healCrossMaxSize: 0.35
+  healCrossSortingOrder: 5
+  healFlashDuration: 0.2
   bombKey: 34
   bombUsesPerRound: 1
   bombBaseAttack: 10

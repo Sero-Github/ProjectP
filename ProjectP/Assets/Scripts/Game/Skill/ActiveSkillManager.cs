@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 // - 가방에 액티브 블록을 넣으면 활성화되고, 키(회복 R, 폭탄 T)나 전투 화면 아이콘(ActiveSkillBar)으로 직접 쓴다.
 // - 회복: 최대 체력 × 5% × 레벨만큼 회복한다(회복 증가 스탯 적용). 쿨타임 30초는 쿨타임 감소의 영향을 받지 않고,
 //   처음에는 바로 쓸 수 있으며 라운드가 바뀌어도 이어서 줄어든다.
+//   연출은 플레이어 몸체 번쩍임(Player.Flash)과 올라가는 십자(HealEffect)이며, 체력이 가득 차 있어도 보여준다.
 // - 폭탄: 라운드당 1번. 화면의 모든 적에게 주 속성 대미지를 주고 주 속성을 주입한다. 연출은 BombEffect가 맡는다.
 //   대미지 = (폭탄 기본 공격력 + 공격력 스탯 + 주 속성 공격력) × (1 + 대미지 증가) × (3.0 + 0.3 × 레벨)
 //   주 속성 공격력은 속성 공격력 스탯과 그 속성 스킬 블록 점수의 합이다(SkillManager.GetElementPower). 속성 블록이 없으면 무속성이다.
@@ -190,6 +191,10 @@ public class ActiveSkillManager : MonoBehaviour
         Player player = Player.Instance;
         int healed = player.Heal(settings.GetHealAmount(player.MaxHp, level));
         Debug.Log($"액티브 스킬 회복 Lv.{level}: +{healed} HP {player.CurrentHp} / {player.MaxHp}");
+
+        // 체력이 가득 차 회복량이 0이어도 스킬을 쓴 것이므로 연출은 항상 보여준다.
+        player.Flash(settings.HealColor, settings.HealFlashDuration);
+        HealEffect.Play(player.BodyBounds, settings);
     }
 
     private void UseBomb(int level)
