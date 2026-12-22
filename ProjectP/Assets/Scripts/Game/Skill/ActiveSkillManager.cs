@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 //   연출은 플레이어 몸체 번쩍임(Player.Flash)과 올라가는 십자(HealEffect)이며, 체력이 가득 차 있어도 보여준다.
 // - 폭탄: 라운드당 1번. 화면의 모든 적에게 주 속성 대미지를 주고 주 속성을 주입한다. 연출은 BombEffect가 맡는다.
 //   대미지 = (폭탄 기본 공격력 + 공격력 스탯 + 주 속성 공격력) × (1 + 대미지 증가) × (3.0 + 0.3 × 레벨)
-//   주 속성 공격력은 속성 공격력 스탯과 그 속성 스킬 블록 점수의 합이다(SkillManager.GetElementPower). 속성 블록이 없으면 무속성이다.
+//   주 속성 공격력은 속성 공격력 스탯과 그 속성 스킬 블록 점수의 합이다(SkillManager.GetElementPower). 속성 공격력이 모두 0이면 빨강이다.
 // - 플레이어가 죽어 있거나, 라운드 진행 중이 아니거나, 일시정지 메뉴가 열려 있으면 쓸 수 없다.
 // 라운드 시작은 플레이어가 되살아나는 것(Player.Revived)으로 알아, RoundManager가 없는 밸런스 테스트 씬에서도 같이 동작한다.
 public class ActiveSkillManager : MonoBehaviour
@@ -201,15 +201,14 @@ public class ActiveSkillManager : MonoBehaviour
     {
         SkillManager skillManager = SkillManager.Instance;
         BlockStatTotals stats = skillManager != null ? skillManager.Stats : BlockStatTotals.Empty;
-        Element main = skillManager != null ? skillManager.GetMainElement() : Element.None;
-        int elementAttack = main != Element.None ? skillManager.GetElementPower(main) : 0;
-        int blockScore = main != Element.None ? skillManager.GetElementBlockScore(main) : 0;
+        Element main = skillManager != null ? skillManager.GetMainElement() : Element.Red;
+        int elementAttack = skillManager != null ? skillManager.GetElementPower(main) : 0;
+        int blockScore = skillManager != null ? skillManager.GetElementBlockScore(main) : 0;
 
         int damage = Mathf.FloorToInt(stats.ApplyDamage(settings.BombBaseAttack, elementAttack) * settings.GetBombCoefficient(level) + 0.0001f);
-        var hit = new ElementHit(damage, main, elementAttack, blockScore, SkillType.None, DamageKind.ActiveBomb);
+        var hit = new ElementHit(damage, main, elementAttack, stats.Get(StatType.DamageIncrease), blockScore, SkillType.None, DamageKind.ActiveBomb);
 
-        // 무속성이면 배경을 옅은 회색으로 바꾼다.
-        Color color = main != Element.None && BlockManager.Instance != null
+        Color color = BlockManager.Instance != null
             ? BlockManager.Instance.GetColorForCore((int)main)
             : new Color(0.85f, 0.85f, 0.85f, 1f);
 

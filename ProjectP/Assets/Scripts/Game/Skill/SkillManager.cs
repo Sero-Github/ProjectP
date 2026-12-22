@@ -7,7 +7,8 @@ using UnityEngine;
 // 인벤토리 패널은 꺼져 있을 수 있으므로 항상 켜진 오브젝트에 붙인다.
 public class SkillManager : MonoBehaviour
 {
-    // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 스킬 점수. 스킬 점수는 해당 블록들의 블록 점수(강화 반영) 합이다.
+    // 스킬 종류와 속성 조합 하나에 배치된 블록 수와 점수. 점수는 해당 블록들의 블록 점수(강화 반영) 합이다.
+    // 공격에는 이 점수가 아니라 다른 조합과 공유하는 스킬 점수(GetSkillScore)와 속성 점수(GetElementBlockScore)를 쓴다.
     // 타격 우선순위는 블록마다 다를 수 있으므로 우선순위마다 블록 점수를 합산하고, 합계가 가장 높은 우선순위 하나를 쓴다(📦 가방 2장).
     // 합계가 같으면 근거리 > 원거리 > 위협 우선 순(TargetPriority 선언 순)으로 고른다.
     public class SkillState
@@ -98,7 +99,8 @@ public class SkillManager : MonoBehaviour
         return Stats.GetElementAttack(element) + GetElementBlockScore(element);
     }
 
-    // 한 속성의 스킬 블록 점수 합(모든 스킬). 스탯 블록은 넣지 않는다.
+    // 한 속성의 스킬 블록 점수 합(모든 스킬). 스탯 블록은 넣지 않는다. 같은 속성이면 스킬이 달라도 공유한다(📦 가방 2장).
+    // 1점당 그 속성의 속성 공격력이 1 오르고, 속성 효과의 강화 기준이 된다.
     public int GetElementBlockScore(Element element)
     {
         int score = 0;
@@ -113,37 +115,24 @@ public class SkillManager : MonoBehaviour
         return score;
     }
 
-    // 주 속성(⚡ 속성 2장): 속성 공격력(GetElementPower)이 가장 높은 속성. 같으면 Element 순서가 앞선 속성이다.
-    // 주황이 가장 높으면 다음으로 높은 속성을 쓰고, 다음 속성이 없으면 빨강이다. 속성 공격력이 모두 0이면 None이다.
+    // 주 속성(⚡ 속성 2장): 속성 공격력(GetElementPower)이 가장 높은 속성. 같으면 Element 순서(빨강 → 주황 → 노랑 → 초록 → 파랑 → 보라 → 회색)가 앞선 속성이다.
+    // 주황은 주 속성이 될 수 없으므로 빼고 고른다. 주황만 있거나 속성 공격력이 모두 0이면 빨강이다.
     public Element GetMainElement()
     {
-        Element best = Element.None;
+        Element best = Element.Red;
         int bestPower = 0;
-        Element bestExceptOrange = Element.None;
-        int bestExceptOrangePower = 0;
 
         for (Element element = Element.Red; element <= Element.Gray; element++)
         {
             int power = GetElementPower(element);
-            if (power > bestPower)
+            if (element != Element.Orange && power > bestPower)
             {
                 best = element;
                 bestPower = power;
             }
-
-            if (element != Element.Orange && power > bestExceptOrangePower)
-            {
-                bestExceptOrange = element;
-                bestExceptOrangePower = power;
-            }
         }
 
-        if (best != Element.Orange)
-        {
-            return best;
-        }
-
-        return bestExceptOrange != Element.None ? bestExceptOrange : Element.Red;
+        return best;
     }
 
     private void Awake()
@@ -175,6 +164,22 @@ public class SkillManager : MonoBehaviour
         }
     }
 
+    // 한 스킬의 블록 점수 합(모든 속성). 같은 스킬이면 속성이 달라도 공유하며(⚔️ 스킬 3장), 스킬 점수 보너스(SkillScore)의 기준이다.
+    public int GetSkillScore(SkillType skill)
+    {
+        int score = 0;
+        foreach (var state in skills)
+        {
+            if (state.Skill == skill)
+            {
+                score += state.Score;
+            }
+        }
+
+        return score;
+    }
+
+    // 스킬·속성 조합 하나의 점수.
     public int GetSkillScore(SkillType skill, Element element)
     {
         SkillState state = FindSkill(skill, element);

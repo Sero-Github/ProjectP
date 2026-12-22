@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -62,7 +63,9 @@ public class EnemyEditor : Editor
         using (new EditorGUI.DisabledScope(true))
         {
             EditorGUILayout.EnumPopup("주입된 속성", status.Element);
-            EditorGUILayout.TextField("스택별 속성 공격력", status.Stacks.Count > 0 ? string.Join(", ", status.Stacks) : "-");
+            EditorGUILayout.TextField("스택별 속성 공격력", status.Stacks.Count > 0 ? string.Join(", ", status.Stacks.Select(s => s.ElementAttack)) : "-");
+            EditorGUILayout.TextField("스택별 대미지 증가(%)", status.Stacks.Count > 0 ? string.Join(", ", status.Stacks.Select(s => s.DamageIncrease)) : "-");
+            EditorGUILayout.TextField("스택별 블록 점수", status.Stacks.Count > 0 ? string.Join(", ", status.Stacks.Select(s => s.BlockScore)) : "-");
             EditorGUILayout.FloatField("이동 속도 배율", status.MoveSpeedMultiplier);
             bool shocked = status.Element == Element.Yellow;
             EditorGUILayout.IntField("감전 블록 점수", status.ShockBlockScore);

@@ -18,3 +18,6 @@ MonoBehaviour:
   pierce: 0
   attack: 10
   damageCoefficient: 1
+  bonusAttack: 10
+  bonusCooldownPercent: 5
+  bonusProjectileCount: 1

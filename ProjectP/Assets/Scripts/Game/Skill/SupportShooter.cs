@@ -20,20 +20,17 @@ public class SupportShooter : MonoBehaviour
         }
 
         public Element Element { get; }
-        // 같은 속성 지원 블록의 스킬 점수 합계.
-        public int Score { get; set; }
+        // 지원 블록의 점수 합계(속성이 달라도 공유). 점수 보너스를 정한다.
+        public int SkillScore { get; set; }
+        // 같은 속성 스킬 블록의 점수 합계(스킬이 달라도 공유). 속성 공격력과 속성 효과에 쓴다.
+        public int ElementScore { get; set; }
         // 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위.
         public TargetPriority Priority { get; set; } = TargetPriority.Nearest;
         public List<SupportCreature> Creatures { get; } = new List<SupportCreature>();
     }
 
-    // 쿨타임 감소 상한선이 정해지기 전까지, 매 프레임 출격하지 않도록 최소 쿨타임만 둡니다.
+    // 데이터의 쿨타임을 아주 짧게 넣어도 매 프레임 출격하지 않도록 두는 최소 쿨타임. 쿨타임 감소 상한은 BlockStatTotals가 적용합니다.
     private const float MinCooldown = 0.05f;
-
-    // 지원 스킬 점수 보너스(📊 스탯 4-4). 10점마다 [속성 공격력 +5 → 쿨타임 감소 5% → 크리쳐 +1]을 반복합니다.
-    private const int BonusElementAttack = 5;
-    private const float BonusCooldownMultiplier = 0.95f;
-    private const int BonusCreatureCount = 1;
 
     [SerializeField] private SupportData data;
     [SerializeField] private Camera targetCamera;
@@ -136,12 +133,13 @@ public class SupportShooter : MonoBehaviour
 
             Lane lane = previous.Find(l => l.Element == state.Element) ?? new Lane(state.Element);
             previous.Remove(lane);
-            lane.Score = state.Score;
+            lane.SkillScore = skillManager.GetSkillScore(SkillType.Support);
+            lane.ElementScore = skillManager.GetElementBlockScore(state.Element);
             lane.Priority = state.TargetPriority;
             lanes.Add(lane);
 
-            var skillScore = new SkillScore(lane.Score);
-            int count = data.CreatureCount + BonusCreatureCount * skillScore.SkillBonusCount;
+            var skillScore = new SkillScore(SkillType.Support, lane.SkillScore);
+            int count = data.CreatureCount + data.BonusCreatureCount * skillScore.SkillBonusCount;
             ResizeCreatures(lane, count);
         }
 
@@ -198,11 +196,13 @@ public class SupportShooter : MonoBehaviour
         BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
         foreach (Lane lane in lanes)
         {
-            var skillScore = new SkillScore(lane.Score);
+            var skillScore = new SkillScore(SkillType.Support, lane.SkillScore);
             // 크리쳐는 쿨타임과 관계없이 부딪친 적에게 대미지를 주므로, 타격은 매 프레임 지금 블록 스탯으로 정합니다.
-            // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력과 블록 점수(스킬 점수)로 계산하므로 타격 대미지와 함께 넘깁니다.
-            int elementAttack = blockStats.GetElementAttack(lane.Element) + skillScore.score + BonusElementAttack * skillScore.ElementAttackBonusCount;
-            var hit = new ElementHit(blockStats.ApplyDamage(data.Attack, elementAttack, data.DamageCoefficient), lane.Element, elementAttack, skillScore.score, SkillType.Support);
+            // 속성 효과는 속성 공격력, 대미지 증가, 속성 점수로 따로 계산하므로 타격 대미지와 함께 넘깁니다.
+            int elementAttack = blockStats.GetElementAttack(lane.Element) + lane.ElementScore;
+            int skillAttack = data.Attack + data.BonusAttack * skillScore.AttackBonusCount;
+            var hit = new ElementHit(blockStats.ApplyDamage(skillAttack, elementAttack, data.DamageCoefficient), lane.Element, elementAttack,
+                blockStats.Get(StatType.DamageIncrease), lane.ElementScore, SkillType.Support);
 
             for (int i = 0; i < lane.Creatures.Count; i++)
             {
@@ -222,7 +222,7 @@ public class SupportShooter : MonoBehaviour
     {
         // 돌진 중 타격한 뒤의 쿨타임은 출격하는 순간의 블록 스탯으로 정합니다.
         float cooldown = Mathf.Max(MinCooldown,
-            blockStats.ApplyCooldown(data.Cooldown) * Mathf.Pow(BonusCooldownMultiplier, skillScore.CooldownBonusCount));
+            blockStats.ApplyCooldown(data.Cooldown, Mathf.Pow(1f - data.BonusCooldownPercent * 0.01f, skillScore.CooldownBonusCount)));
 
         // 다른 속성의 지원 크리쳐가 방금 출격했으면 쿨타임의 10%가 지날 때까지 기다립니다(⚔️ 스킬 문서 3장).
         float wait = spacing.GetWait(lane.Element, cooldown);

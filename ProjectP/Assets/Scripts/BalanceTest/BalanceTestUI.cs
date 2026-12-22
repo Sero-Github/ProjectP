@@ -318,9 +318,13 @@ public class BalanceTestUI : MonoBehaviour
             blockRow.Priority.text = BlockInfoText.GetTargetPriorityName(setting.Priority);
             blockRow.Swatch.color = blockManager != null ? blockManager.GetColorForCore((int)setting.Element) : Color.white;
 
-            // 같은 스킬·속성 블록이 여러 개면 SkillManager가 점수를 합쳐 쓴다.
-            int combined = SkillManager.Instance != null ? SkillManager.Instance.GetSkillScore(setting.Skill, setting.Element) : setting.Score;
-            blockRow.Detail.text = combined != setting.Score ? $"합산 점수 {combined}" : string.Empty;
+            // 스킬이 같거나 속성이 같은 블록은 SkillManager가 점수를 합쳐 쓴다.
+            SkillManager skillManager = SkillManager.Instance;
+            int skillScore = skillManager != null ? skillManager.GetSkillScore(setting.Skill) : setting.Score;
+            int elementScore = skillManager != null ? skillManager.GetElementBlockScore(setting.Element) : setting.Score;
+            blockRow.Detail.text = skillScore != setting.Score || elementScore != setting.Score
+                ? $"합산 스킬 {skillScore}·속성 {elementScore}"
+                : string.Empty;
         }
         else if (setting.Kind == BlockKind.ActiveSkill)
         {

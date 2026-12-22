@@ -27,10 +27,26 @@ public class BulletData : ScriptableObject
     [Min(0f)]
     [SerializeField] private float damageCoefficient = 1f;
 
+    [Header("스킬 점수 보너스 (10점마다 차례로)")]
+    [Tooltip("공격력 증가 보너스 한 번의 수치. 스킬 타격에만 더하고 속성 효과에는 더하지 않습니다.")]
+    [Min(0)]
+    [SerializeField] private int bonusAttack = 10;
+
+    [Tooltip("쿨타임 감소 보너스 한 번의 수치(%). 곱 적용합니다.")]
+    [Range(0f, 100f)]
+    [SerializeField] private float bonusCooldownPercent = 5f;
+
+    [Tooltip("50점마다 늘어나는 동시 발사 개수")]
+    [Min(0)]
+    [SerializeField] private int bonusProjectileCount = 1;
+
     public float Cooldown => cooldown;
     public float MoveSpeed => moveSpeed;
     public int ProjectileCount => projectileCount;
     public int Pierce => pierce;
     public int Attack => attack;
     public float DamageCoefficient => damageCoefficient;
+    public int BonusAttack => bonusAttack;
+    public float BonusCooldownPercent => bonusCooldownPercent;
+    public int BonusProjectileCount => bonusProjectileCount;
 }

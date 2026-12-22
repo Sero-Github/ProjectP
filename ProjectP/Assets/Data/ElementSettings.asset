@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElementSettings
   tickInterval: 1
   explosionRadius: 1.5
+  explosionDamageRatio: 0.5
   orangeExtraStacks: 1
   orangeKnockbackMultiplier: 1.5
   shockDamageRatio: 0.35

@@ -17,6 +17,9 @@ MonoBehaviour:
   creatureCount: 1
   attack: 10
   damageCoefficient: 0.8
+  bonusAttack: 10
+  bonusCooldownPercent: 5
+  bonusCreatureCount: 1
   creatureSize: 0.4
   dashAcceleration: 8
   returnDeceleration: 3

@@ -138,10 +138,26 @@ public class SkillStatusView : MonoBehaviour, IPointerEnterHandler, IPointerExit
                 priorityName = $"<link=\"{PriorityLinkPrefix}{i}\">{priorityName}</link>";
             }
 
-            lines.Add($"{ColorElementTag(skill.Element)} 종류: {skillName}, {priorityName}, 점수: {skill.Score:N0}");
+            lines.Add($"{ColorElementTag(skill.Element)} 종류: {skillName}, {priorityName}, 점수: {skill.Score:N0}{GetSharedScoreText(skill)}");
         }
 
         AppendLines(lines);
+    }
+
+    // 다른 블록과 공유해 합친 점수가 이 조합의 점수와 다를 때만 붙인다. 예)  (스킬 50, 속성 40)
+    private static string GetSharedScoreText(SkillManager.SkillState skill)
+    {
+        SkillManager skillManager = SkillManager.Instance;
+        if (skillManager == null)
+        {
+            return string.Empty;
+        }
+
+        int skillScore = skillManager.GetSkillScore(skill.Skill);
+        int elementScore = skillManager.GetElementBlockScore(skill.Element);
+        return skillScore != skill.Score || elementScore != skill.Score
+            ? $" (스킬 {skillScore:N0}, 속성 {elementScore:N0})"
+            : string.Empty;
     }
 
     // 커서 아래 타격 우선순위 글자의 스킬 순번. 없으면 -1.

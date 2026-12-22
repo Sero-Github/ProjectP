@@ -1,9 +1,28 @@
 using System.Collections.Generic;
 
+// 속성 효과 스택 하나의 세기.
+public readonly struct ElementStack
+{
+    public ElementStack(int elementAttack, int damageIncrease, int blockScore)
+    {
+        ElementAttack = elementAttack;
+        DamageIncrease = damageIncrease;
+        BlockScore = blockScore;
+    }
+
+    // 대미지(폭발, 감전, 독)를 계산할 속성 공격력.
+    public int ElementAttack { get; }
+    // 타격할 때의 대미지 증가 스탯(%). 폭발, 감전, 독 대미지에 적용한다.
+    public int DamageIncrease { get; }
+    // 노랑 감전 대상 수, 초록 둔화, 파랑 방어력 감소를 계산할 블록 점수. 주입된 속성의 점수이며 주황 점수는 넣지 않는다.
+    public int BlockScore { get; }
+}
+
 // 몬스터 한 마리의 속성 주입 상태. ⚡ 속성 문서를 따르며 Enemy가 하나씩 가진다.
 // - 다른 속성에 맞으면 그 속성이 주입되고, 이전 속성의 스택은 사라진다. 같은 속성에 맞으면 주입이 아니다.
 // - 주황은 주입되지 않고, 주입된 속성의 효과를 (주입된 속성 공격력 + 주황 속성 공격력)의 세기로 한 번 더 발생시킨다.
-// - 스택은 효과를 계산할 속성 공격력을 하나씩 가진다. 첫 스택은 주입한 타격의 속성 공격력이다.
+//   블록 점수로 정하는 효과(감전 대상 수, 둔화, 방어력 감소)는 주입된 속성의 블록 점수만 쓴다.
+// - 스택은 효과를 계산할 속성 공격력, 대미지 증가, 블록 점수를 하나씩 가진다. 첫 스택은 주입한 타격의 값이다.
 // 대미지를 주거나 몬스터를 움직이는 일은 Enemy가 Apply, Tick의 결과와 배율 값을 보고 처리한다.
 public class EnemyElementStatus
 {
@@ -59,7 +78,7 @@ public class EnemyElementStatus
     }
 
     private readonly ElementSettings settings;
-    private readonly List<int> stacks = new List<int>();
+    private readonly List<ElementStack> stacks = new List<ElementStack>();
     private float tickTimer;
     private float shockTimer;
 
@@ -69,10 +88,10 @@ public class EnemyElementStatus
     }
 
     public Element Element { get; private set; }
-    // 스택별 속성 공격력. 속성이 없으면 비어 있다.
-    public IReadOnlyList<int> Stacks => stacks;
+    // 스택별 속성 공격력, 대미지 증가, 블록 점수. 속성이 없으면 비어 있다.
+    public IReadOnlyList<ElementStack> Stacks => stacks;
     // 노랑을 주입한(또는 마지막으로 다시 맞힌) 타격의 블록 점수. 감전 공격 대상 수를 정한다. 노랑이 아니면 0이다.
-    public int ShockBlockScore { get; private set; }
+    public int ShockBlockScore => Element == Element.Yellow ? stacks[0].BlockScore : 0;
     // 다음 감전 공격까지 남은 시간(초). 노랑이 아니면 의미 없다.
     public float ShockTimeRemaining => shockTimer;
     // 파랑 속성을 잃은 뒤 남아 있는 방어력 감소와 남은 시간.
@@ -103,7 +122,6 @@ public class EnemyElementStatus
         stacks.Clear();
         tickTimer = 0f;
         shockTimer = 0f;
-        ShockBlockScore = 0;
         LingeringDefenseReduction = 0f;
         LingeringTime = 0f;
     }
@@ -117,35 +135,31 @@ public class EnemyElementStatus
 
         if (hit.Element == Element.Orange)
         {
-            return Reinforce(hit.ElementAttack);
+            return Reinforce(hit);
         }
 
         if (hit.Element == Element)
         {
-            // 같은 속성은 주입이 아니다. 첫 스택만 최신 속성 공격력으로 갱신하고, 보라는 독이 중첩된다.
-            // 노랑은 감전 공격을 새로 하지 않고 반복 타이머도 그대로 두며, 다음 감전 공격의 블록 점수만 갱신한다.
-            stacks[0] = hit.ElementAttack;
-            if (Element == Element.Yellow)
+            // 같은 속성은 주입이 아니다. 첫 스택만 최신 타격의 값으로 갱신하고, 보라는 독이 중첩된다.
+            // 노랑은 감전 공격을 새로 하지 않고 반복 타이머도 그대로 둔다.
+            stacks[0] = CreateStack(hit);
+            if (Element == Element.Purple)
             {
-                ShockBlockScore = hit.BlockScore;
-            }
-            else if (Element == Element.Purple)
-            {
-                AddStack(hit.ElementAttack, settings.PoisonMaxStacks);
+                AddStack(stacks[0], settings.PoisonMaxStacks);
             }
 
             return default;
         }
 
-        Inject(hit.Element, hit.ElementAttack, hit.BlockScore);
+        Inject(hit.Element, CreateStack(hit));
 
         switch (hit.Element)
         {
             case Element.Red:
-                return new HitResult(true, hit.ElementAttack, 0f, default);
+                return new HitResult(true, settings.GetExplosionDamage(stacks[0]), 0f, default);
             case Element.Yellow:
                 // 주입되는 즉시 감전 공격을 한다.
-                return new HitResult(true, 0, 0f, CreateShock(hit.ElementAttack));
+                return new HitResult(true, 0, 0f, CreateShock(stacks[0]));
             case Element.Gray:
                 return new HitResult(true, 0, 1f, default);
             default:
@@ -188,7 +202,7 @@ public class EnemyElementStatus
         return default;
     }
 
-    private void Inject(Element element, int elementAttack, int blockScore)
+    private void Inject(Element element, ElementStack stack)
     {
         // 파랑을 잃으면 방어력 감소가 잠시 남는다. 다시 파랑이 되면 남은 감소는 더하지 않고 새 값으로 바뀐다.
         if (Element == Element.Blue)
@@ -203,36 +217,36 @@ public class EnemyElementStatus
 
         Element = element;
         stacks.Clear();
-        stacks.Add(elementAttack);
+        stacks.Add(stack);
         // 주입된 순간이 아니라 한 틱 뒤부터 독 대미지를 준다.
         tickTimer = settings.TickInterval;
         // 감전 공격은 주입될 때 한 번 하고, 반복 간격 뒤에 다시 한다.
         shockTimer = settings.ShockInterval;
-        ShockBlockScore = element == Element.Yellow ? blockScore : 0;
     }
 
     // 주황 타격. 주입된 속성의 효과를 (주입된 속성 공격력 + 주황 속성 공격력)의 세기로 한 번 더 발생시킨다.
-    private HitResult Reinforce(int orangeElementAttack)
+    // 대미지 증가는 주황 타격의 값을 쓴다.
+    private HitResult Reinforce(ElementHit orange)
     {
         if (Element == Element.None)
         {
             return default;
         }
 
-        int elementAttack = stacks[0] + orangeElementAttack;
+        var reinforced = new ElementStack(stacks[0].ElementAttack + orange.ElementAttack, orange.DamageIncrease, stacks[0].BlockScore);
         switch (Element)
         {
             case Element.Red:
-                return new HitResult(false, elementAttack, 0f, default);
+                return new HitResult(false, settings.GetExplosionDamage(reinforced), 0f, default);
             case Element.Yellow:
                 // 감전 공격을 한 번 더 한다. 대상 수는 노랑 블록 점수로 정하고, 반복 타이머는 그대로 둔다.
-                return new HitResult(false, 0, 0f, CreateShock(elementAttack));
+                return new HitResult(false, 0, 0f, CreateShock(reinforced));
             case Element.Green:
             case Element.Blue:
-                AddStack(elementAttack, 1 + settings.OrangeExtraStacks);
+                AddStack(reinforced, 1 + settings.OrangeExtraStacks);
                 return default;
             case Element.Purple:
-                AddStack(elementAttack, settings.PoisonMaxStacks);
+                AddStack(reinforced, settings.PoisonMaxStacks);
                 return default;
             case Element.Gray:
                 return new HitResult(false, 0, settings.OrangeKnockbackMultiplier, default);
@@ -241,16 +255,21 @@ public class EnemyElementStatus
         }
     }
 
-    private ShockAttack CreateShock(int elementAttack)
+    private static ElementStack CreateStack(ElementHit hit)
     {
-        return new ShockAttack(settings.GetShockDamage(elementAttack), settings.GetShockTargetCount(ShockBlockScore));
+        return new ElementStack(hit.ElementAttack, hit.DamageIncrease, hit.BlockScore);
     }
 
-    private void AddStack(int elementAttack, int maxStacks)
+    private ShockAttack CreateShock(ElementStack stack)
+    {
+        return new ShockAttack(settings.GetShockDamage(stack), settings.GetShockTargetCount(ShockBlockScore));
+    }
+
+    private void AddStack(ElementStack stack, int maxStacks)
     {
         if (stacks.Count < maxStacks)
         {
-            stacks.Add(elementAttack);
+            stacks.Add(stack);
         }
     }
 }

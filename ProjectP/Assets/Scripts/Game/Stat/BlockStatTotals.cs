@@ -8,6 +8,8 @@ public class BlockStatTotals
 {
     // 쿨타임 감소는 가장 높은 값 20개만 적용한다.
     public const int MaxCooldownReductionCount = 20;
+    // 쿨타임은 최대 80%까지 줄어든다(📊 스탯 3-4). 스킬 점수 보너스로 얻은 감소도 포함한다.
+    public const float MaxCooldownReduction = 0.8f;
 
     public static readonly BlockStatTotals Empty = new BlockStatTotals(null, null);
 
@@ -71,7 +73,8 @@ public class BlockStatTotals
     }
 
     // 실제 스킬 쿨타임 = 스킬 쿨타임 * ([1 - 쿨타임 감소1] * [1 - 쿨타임 감소2] ...)
-    public float ApplyCooldown(float cooldown)
+    // bonusMultiplier는 스킬 점수 보너스로 줄어든 쿨타임의 배율이며, 곱한 뒤 상한(MaxCooldownReduction)을 적용한다.
+    public float ApplyCooldown(float cooldown, float bonusMultiplier = 1f)
     {
         float multiplier = 1f;
         int count = Mathf.Min(cooldownReductions.Count, MaxCooldownReductionCount);
@@ -80,7 +83,7 @@ public class BlockStatTotals
             multiplier *= 1f - Mathf.Clamp01(cooldownReductions[i] * 0.01f);
         }
 
-        return cooldown * multiplier;
+        return cooldown * Mathf.Max(multiplier * bonusMultiplier, 1f - MaxCooldownReduction);
     }
 
     // 실제 스킬 지속 시간 = 스킬 지속 시간 * (1 + 지속 시간 증가%). extraPercent는 스킬 점수 보너스로 얻은 증가량이며 합 적용한다.

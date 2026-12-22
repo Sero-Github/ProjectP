@@ -2,23 +2,27 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 속성 주입 효과의 수치. ⚡ 속성 문서 3장을 따른다.
-// 효과의 세기는 속성 공격력(속성 공격력 스탯 + 스킬 점수로 얻은 속성 공격력)으로 계산한다.
-// 노랑 감전 공격의 대상 수만 타격의 블록 점수(ElementHit.BlockScore)로 계산한다.
-// "기본 N% + 속성 공격력 100당 M%"는 100 단위로 버림하며, 스택이 여럿이면 스택마다 계산해 더한 뒤 최대치로 제한한다.
+// 대미지(폭발, 감전, 독)는 속성 공격력(속성 공격력 스탯 + 속성 점수) * 속성 대미지 계수 * (1 + 대미지 증가%)이다(📊 스탯 3-3).
+// 노랑 감전 대상 수, 초록 둔화, 파랑 방어력 감소는 그 속성 스킬 블록의 점수 합(ElementHit.BlockScore)으로 계산한다.
+// "기본 N% + 블록 점수 100당 M%"는 100 단위로 버림하며, 스택이 여럿이면 스택마다 계산해 더한 뒤 최대치로 제한한다.
 [CreateAssetMenu(fileName = "ElementSettings", menuName = "ProjectP/Skill/Element Settings")]
 public class ElementSettings : ScriptableObject
 {
-    // 속성 공격력 이 값마다 증가량을 한 번 더한다.
-    private const int AttackUnit = 100;
+    // 블록 점수 이 값마다 증가량을 한 번 더한다.
+    private const int ScoreUnit = 100;
 
     [Tooltip("독 대미지를 주는 간격(초)")]
     [Min(0.05f)]
     [SerializeField] private float tickInterval = 1f;
 
     [Header("빨강(폭발)")]
-    [Tooltip("폭발 반경(유닛). 폭발 대미지는 속성 공격력과 같습니다.")]
+    [Tooltip("폭발 반경(유닛)")]
     [Min(0f)]
     [SerializeField] private float explosionRadius = 1.5f;
+
+    [Tooltip("폭발 대미지 계수. 빨강 속성 공격력에 곱합니다.")]
+    [Min(0f)]
+    [SerializeField] private float explosionDamageRatio = 0.5f;
 
     [Header("주황(강화)")]
     [Tooltip("주황 타격으로 초록, 파랑 효과를 추가로 중첩할 수 있는 횟수")]
@@ -59,7 +63,7 @@ public class ElementSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float moveSlowBase = 10f;
 
-    [Tooltip("속성 공격력 100당 추가되는 이동 속도 둔화(%)")]
+    [Tooltip("초록 블록 점수 100당 추가되는 이동 속도 둔화(%)")]
     [Min(0f)]
     [SerializeField] private float moveSlowPer100 = 5f;
 
@@ -72,7 +76,7 @@ public class ElementSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float defenseReductionBase = 10f;
 
-    [Tooltip("속성 공격력 100당 추가되는 방어력 감소(%)")]
+    [Tooltip("파랑 블록 점수 100당 추가되는 방어력 감소(%)")]
     [Min(0f)]
     [SerializeField] private float defenseReductionPer100 = 10f;
 
@@ -113,11 +117,16 @@ public class ElementSettings : ScriptableObject
     public float ShockChainRadius => shockChainRadius;
     public float ShockInterval => shockInterval;
 
-    // 감전 공격 대미지. 소수점 이하는 버린다.
-    public int GetShockDamage(int elementAttack)
+    // 폭발 대미지. 소수점 이하는 버린다.
+    public int GetExplosionDamage(ElementStack stack)
     {
-        // 100 * 0.35가 34.999...로 계산되어 34가 되지 않도록 작은 오차를 더한다.
-        return Mathf.FloorToInt(Mathf.Max(0, elementAttack) * shockDamageRatio + 0.0001f);
+        return CalculateDamage(stack, explosionDamageRatio);
+    }
+
+    // 감전 공격 대미지. 소수점 이하는 버린다.
+    public int GetShockDamage(ElementStack stack)
+    {
+        return CalculateDamage(stack, shockDamageRatio);
     }
 
     // 감전 공격 대상 수(처음 맞은 적 포함). 노랑 블록 점수 100당 1명씩 늘고 최대치로 제한한다.
@@ -126,43 +135,46 @@ public class ElementSettings : ScriptableObject
         return Mathf.Min(shockBaseTargets + Mathf.Max(0, blockScore) / shockTargetScoreUnit, shockMaxTargets);
     }
 
-    // 스택별 독 대미지의 합. 소수점 이하는 버린다.
-    public int GetPoisonDamage(IReadOnlyList<int> stacks)
-    {
-        return SumPercentDamage(stacks, poisonDamagePercent);
-    }
-
-    // 이동 속도 둔화 비율(0~1). 속성 공격력 150이면 10% + 5% = 15%이다.
-    public float GetMoveSlow(IReadOnlyList<int> stacks)
-    {
-        return SumScaledPercent(stacks, moveSlowBase, moveSlowPer100, moveSlowMax);
-    }
-
-    // 방어력 감소 비율(0~1).
-    public float GetDefenseReduction(IReadOnlyList<int> stacks)
-    {
-        return SumScaledPercent(stacks, defenseReductionBase, defenseReductionPer100, defenseReductionMax);
-    }
-
-    // 몬스터마다 물리 스텝, 타격마다 불리므로 인터페이스 foreach(열거자 박싱으로 매번 GC 할당) 대신 인덱스로 순회한다.
-    private static int SumPercentDamage(IReadOnlyList<int> stacks, float percent)
+    // 스택별 독 대미지의 합. 스택마다 소수점 이하는 버린다.
+    public int GetPoisonDamage(IReadOnlyList<ElementStack> stacks)
     {
         int total = 0;
         for (int i = 0; i < stacks.Count; i++)
         {
-            // 10 * 0.1이 0.999...로 계산되어 0이 되지 않도록 작은 오차를 더한다.
-            total += Mathf.FloorToInt(Mathf.Max(0, stacks[i]) * percent * 0.01f + 0.0001f);
+            total += CalculateDamage(stacks[i], poisonDamagePercent, 100);
         }
 
         return total;
     }
 
-    private static float SumScaledPercent(IReadOnlyList<int> stacks, float basePercent, float per100Percent, float maxPercent)
+    // 속성 공격력 * (coefficient / divisor) * (1 + 대미지 증가%). 소수점 이하는 마지막에 한 번만 버린다.
+    private static int CalculateDamage(ElementStack stack, float coefficient, int divisor = 1)
+    {
+        // float 0.35를 그대로 double로 바꾸면 0.34999...가 되므로 decimal을 거쳐 에셋에 적은 값으로 되돌린다.
+        // 작은 오차는 100 * 0.35가 34.999...로 계산되어 34가 되지 않도록 더한다.
+        double damage = Mathf.Max(0, stack.ElementAttack) * (double)(decimal)coefficient * (100 + stack.DamageIncrease) / (100.0 * divisor);
+        return (int)System.Math.Floor(damage + 0.0001);
+    }
+
+    // 이동 속도 둔화 비율(0~1). 초록 블록 점수 150이면 10% + 5% = 15%이다.
+    public float GetMoveSlow(IReadOnlyList<ElementStack> stacks)
+    {
+        return SumScaledPercent(stacks, moveSlowBase, moveSlowPer100, moveSlowMax);
+    }
+
+    // 방어력 감소 비율(0~1).
+    public float GetDefenseReduction(IReadOnlyList<ElementStack> stacks)
+    {
+        return SumScaledPercent(stacks, defenseReductionBase, defenseReductionPer100, defenseReductionMax);
+    }
+
+    // 몬스터마다 물리 스텝, 타격마다 불리므로 인터페이스 foreach(열거자 박싱으로 매번 GC 할당) 대신 인덱스로 순회한다.
+    private static float SumScaledPercent(IReadOnlyList<ElementStack> stacks, float basePercent, float per100Percent, float maxPercent)
     {
         float total = 0f;
         for (int i = 0; i < stacks.Count; i++)
         {
-            total += basePercent + per100Percent * (Mathf.Max(0, stacks[i]) / AttackUnit);
+            total += basePercent + per100Percent * (Mathf.Max(0, stacks[i].BlockScore) / ScoreUnit);
         }
 
         return Mathf.Min(total, maxPercent) * 0.01f;

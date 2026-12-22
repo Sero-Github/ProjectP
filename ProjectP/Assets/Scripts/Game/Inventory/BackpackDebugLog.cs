@@ -54,9 +54,9 @@ public static class BackpackDebugLog
             }
             case SkillBlock skillBlock:
             {
-                // 블록 하나만의 보너스 횟수다. 실제 보너스는 같은 스킬·속성 블록 점수를 모두 더해 계산한다.
-                var skillScore = new SkillScore(skillBlock.Score);
-                int bonusCount = skillScore.ElementAttackBonusCount + skillScore.CooldownBonusCount + skillScore.SkillBonusCount;
+                // 블록 하나만의 보너스 횟수다. 실제 보너스는 속성과 관계없이 같은 스킬 블록 점수를 모두 더해 계산한다.
+                var skillScore = new SkillScore(skillBlock.Skill, skillBlock.Score);
+                int bonusCount = skillScore.AttackBonusCount + skillScore.CooldownBonusCount + skillScore.SkillBonusCount;
                 builder.Append($" | 스킬 {skillBlock.Skill}, 속성 {skillBlock.Element}, 타격 {skillBlock.TargetPriority}, 스킬 점수 {skillScore.score}, 보너스 {bonusCount}회");
                 break;
             }

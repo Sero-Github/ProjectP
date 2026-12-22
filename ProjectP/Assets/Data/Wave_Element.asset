@@ -18,3 +18,7 @@ MonoBehaviour:
   ringWidth: 0.05
   attack: 10
   damageCoefficient: 0.8
+  bonusAttack: 5
+  bonusCooldownPercent: 5
+  bonusDurationPercent: 5
+  bonusRangePercent: 5

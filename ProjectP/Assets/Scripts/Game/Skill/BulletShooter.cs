@@ -21,8 +21,10 @@ public class BulletShooter : MonoBehaviour
 
         public SkillType Skill { get; }
         public Element Element { get; }
-        // 같은 스킬, 같은 속성 블록의 스킬 점수 합계. 무속성은 0이다.
-        public int Score { get; set; }
+        // 같은 스킬 블록의 점수 합계(속성이 달라도 공유). 점수 보너스를 정한다. 무속성은 0이다.
+        public int SkillScore { get; set; }
+        // 같은 속성 스킬 블록의 점수 합계(스킬이 달라도 공유). 속성 공격력과 속성 효과에 쓴다. 무속성은 0이다.
+        public int ElementScore { get; set; }
         // 같은 스킬, 같은 속성 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위. 무속성은 기본 값인 근거리다.
         // 파동은 적을 조준하지 않으므로 쓰지 않는다.
         public TargetPriority Priority { get; set; } = TargetPriority.Nearest;
@@ -53,19 +55,8 @@ public class BulletShooter : MonoBehaviour
     // 메서드 그룹을 Sort에 바로 넘기면 호출마다 델리게이트가 할당되므로 한 번만 만들어 둔다.
     private static readonly System.Comparison<TargetCandidate> CandidateComparison = CompareCandidates;
 
-    // 쿨타임 감소 상한선이 정해지기 전까지, 매 프레임 발사되지 않도록 최소 쿨타임만 둡니다.
+    // 데이터의 쿨타임을 아주 짧게 넣어도 매 프레임 발사되지 않도록 두는 최소 쿨타임. 쿨타임 감소 상한은 BlockStatTotals가 적용합니다.
     private const float MinCooldown = 0.05f;
-
-    // 탄환 스킬 점수 보너스(📊 스탯 4-1). 10점마다 [속성 공격력 +10 → 쿨타임 감소 5% → 탄환 개수 +1]을 반복합니다.
-    private const int BulletBonusElementAttack = 10;
-    private const float BulletBonusCooldownMultiplier = 0.95f;
-    private const int BulletBonusProjectileCount = 1;
-
-    // 파동 스킬 점수 보너스(📊 스탯 4-2). 10점마다 [속성 공격력 +5 → 쿨타임 감소 5% → 지속 시간, 범위 +5%]를 반복합니다.
-    private const int WaveBonusElementAttack = 5;
-    private const float WaveBonusCooldownMultiplier = 0.95f;
-    private const int WaveBonusDurationPercent = 5;
-    private const int WaveBonusRangePercent = 5;
 
     [Tooltip("무속성 탄환. 공격 스킬 블록이 없을 때만 쏩니다.")]
     [FormerlySerializedAs("data")]
@@ -177,7 +168,8 @@ public class BulletShooter : MonoBehaviour
 
             Lane lane = previous.Find(l => l.Skill == state.Skill && l.Element == state.Element)
                 ?? new Lane(state.Skill, state.Element);
-            lane.Score = state.Score;
+            lane.SkillScore = skillManager.GetSkillScore(state.Skill);
+            lane.ElementScore = skillManager.GetElementBlockScore(state.Element);
             lane.Priority = state.TargetPriority;
             lanes.Add(lane);
         }
@@ -222,13 +214,13 @@ public class BulletShooter : MonoBehaviour
             return;
         }
 
-        var skillScore = new SkillScore(lane.Score);
+        var skillScore = new SkillScore(lane.Skill, lane.SkillScore);
         bool isWave = lane.Skill == SkillType.Wave;
 
         // 대미지와 쿨타임은 발사 순간의 블록 스탯으로 정해 탄환에 넘기므로, 날아가는 중에 블록이 바뀌어도 영향받지 않습니다.
         BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
-        float cooldownMultiplier = Mathf.Pow(isWave ? WaveBonusCooldownMultiplier : BulletBonusCooldownMultiplier, skillScore.CooldownBonusCount);
-        float cooldown = Mathf.Max(MinCooldown, blockStats.ApplyCooldown(baseCooldown) * cooldownMultiplier);
+        float cooldownMultiplier = Mathf.Pow(1f - (isWave ? waveData.BonusCooldownPercent : GetBulletData(lane).BonusCooldownPercent) * 0.01f, skillScore.CooldownBonusCount);
+        float cooldown = Mathf.Max(MinCooldown, blockStats.ApplyCooldown(baseCooldown, cooldownMultiplier));
 
         // 같은 스킬의 다른 속성이 방금 나갔으면 쿨타임의 10%가 지날 때까지 기다립니다(⚔️ 스킬 문서 3장).
         SkillFireSpacing spacing = isWave ? waveSpacing : bulletSpacing;
@@ -242,7 +234,7 @@ public class BulletShooter : MonoBehaviour
         // 파동은 적을 조준하지 않으므로, 화면 안에 적이 한 마리라도 있는지만 확인한다.
         int projectileCount = isWave
             ? 1
-            : GetBulletData(lane).ProjectileCount + BulletBonusProjectileCount * skillScore.SkillBonusCount;
+            : GetBulletData(lane).ProjectileCount + GetBulletData(lane).BonusProjectileCount * skillScore.SkillBonusCount;
         CollectTargets(projectileCount, lane.Priority);
         if (targets.Count == 0)
         {
@@ -283,18 +275,19 @@ public class BulletShooter : MonoBehaviour
         return lane.Element == Element.None ? basicData : elementData;
     }
 
-    // 속성 효과는 대미지 증가가 적용되지 않은 속성 공격력과 블록 점수(스킬 점수)로 계산하므로 타격 대미지와 함께 넘깁니다.
-    private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int baseAttack, float damageCoefficient, int bonusElementAttack)
+    // skillAttack은 스킬 기본 공격력과 점수 보너스로 얻은 공격력의 합이며, 직격 대미지에만 쓴다.
+    // 속성 효과는 속성 공격력, 대미지 증가, 속성 점수로 따로 계산하므로 타격 대미지와 함께 넘깁니다.
+    private static ElementHit CreateHit(Lane lane, BlockStatTotals blockStats, int skillAttack, float damageCoefficient)
     {
-        int elementAttack = blockStats.GetElementAttack(lane.Element) + bonusElementAttack;
-        return new ElementHit(blockStats.ApplyDamage(baseAttack, elementAttack, damageCoefficient), lane.Element, elementAttack, lane.Score, lane.Skill);
+        int elementAttack = blockStats.GetElementAttack(lane.Element) + lane.ElementScore;
+        return new ElementHit(blockStats.ApplyDamage(skillAttack, elementAttack, damageCoefficient), lane.Element, elementAttack,
+            blockStats.Get(StatType.DamageIncrease), lane.ElementScore, lane.Skill);
     }
 
     private void FireBullets(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
     {
         BulletData data = GetBulletData(lane);
-        ElementHit hit = CreateHit(lane, blockStats, data.Attack, data.DamageCoefficient,
-            skillScore.score + BulletBonusElementAttack * skillScore.ElementAttackBonusCount);
+        ElementHit hit = CreateHit(lane, blockStats, data.Attack + data.BonusAttack * skillScore.AttackBonusCount, data.DamageCoefficient);
 
         foreach (Enemy target in targets)
         {
@@ -308,10 +301,9 @@ public class BulletShooter : MonoBehaviour
     // 파동의 최대 지름과 커지는 시간은 생성 순간의 범위, 지속 시간 증가 스탯과 스킬 점수 보너스로 정합니다.
     private void SpawnWave(Lane lane, SkillScore skillScore, BlockStatTotals blockStats)
     {
-        ElementHit hit = CreateHit(lane, blockStats, waveData.Attack, waveData.DamageCoefficient,
-            skillScore.score + WaveBonusElementAttack * skillScore.ElementAttackBonusCount);
-        float radius = blockStats.ApplyRange(waveData.WaveDiameter * 0.5f, WaveBonusRangePercent * skillScore.SkillBonusCount);
-        float duration = blockStats.ApplyDuration(waveData.WaveDuration, WaveBonusDurationPercent * skillScore.SkillBonusCount);
+        ElementHit hit = CreateHit(lane, blockStats, waveData.Attack + waveData.BonusAttack * skillScore.AttackBonusCount, waveData.DamageCoefficient);
+        float radius = blockStats.ApplyRange(waveData.WaveDiameter * 0.5f, waveData.BonusRangePercent * skillScore.SkillBonusCount);
+        float duration = blockStats.ApplyDuration(waveData.WaveDuration, waveData.BonusDurationPercent * skillScore.SkillBonusCount);
 
         WaveSystem.Spawn(transform.position, radius, duration, waveData.RingWidth, hit);
     }
