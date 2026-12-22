@@ -34,6 +34,8 @@ public class RoundSpawnData
 // 첫 줄은 머리글이다. 앞의 두 열은 스테이지, 라운드이고, 그 뒤의 열은 머리글 이름으로 몬스터 목록의 id와 연결한다.
 // (예: Stage,Round,Circle,Triangle,Square,Pentagon) 열 순서는 몬스터 목록 순서와 달라도 된다.
 // 빈 줄과 #으로 시작하는 줄은 무시한다.
+// CSV의 마지막 스테이지보다 뒤의 스테이지는 증가율(StageGrowthSettings)로 마지막 스테이지의 몬스터 수를 늘려 끝없이 만든다.
+// 증가율이 없으면 CSV에 있는 스테이지만 쓴다.
 public class StageTable
 {
     public const int RoundsPerStage = 10;
@@ -53,6 +55,8 @@ public class StageTable
     // 몬스터 인덱스 -> CSV 열 인덱스. 머리글에 열이 없으면 -1이다.
     private int[] enemyColumns = Array.Empty<int>();
     private int columnCount;
+    // CSV에 없는 이후 스테이지의 증가율. 없으면 null이다.
+    private StageGrowthSettings growth;
 
     public bool IsEmpty => stages.Count == 0;
     // 읽지 못한 줄 등 데이터 오류. Parse(TextAsset)은 이를 콘솔에 남긴다.
@@ -60,10 +64,11 @@ public class StageTable
     // 기획 규칙 위반 등 진행은 가능한 문제. Parse(TextAsset)은 이를 콘솔에 남긴다.
     public IReadOnlyList<string> Warnings => warnings;
     public int FirstStage { get; private set; }
+    // CSV의 마지막 스테이지. 이후 스테이지를 자동으로 만들 때의 기준이다.
     public int LastStage { get; private set; }
 
     // enemies는 EnemySpawnSettings의 몬스터 목록. RoundSpawnData.Counts는 이 순서를 따른다.
-    public static StageTable Parse(TextAsset csv, IReadOnlyList<EnemyDefinition> enemies)
+    public static StageTable Parse(TextAsset csv, IReadOnlyList<EnemyDefinition> enemies, StageGrowthSettings growth = null)
     {
         if (csv == null)
         {
@@ -71,7 +76,7 @@ public class StageTable
             return new StageTable();
         }
 
-        StageTable table = Parse(csv.text, enemies, csv.name);
+        StageTable table = Parse(csv.text, enemies, csv.name, growth);
         foreach (string error in table.errors)
         {
             Debug.LogError(error, csv);
@@ -86,9 +91,9 @@ public class StageTable
     }
 
     // 콘솔에 로그를 남기지 않고 Errors, Warnings에 모은다.
-    public static StageTable Parse(string text, IReadOnlyList<EnemyDefinition> enemies, string sourceName = "StageTable")
+    public static StageTable Parse(string text, IReadOnlyList<EnemyDefinition> enemies, string sourceName = "StageTable", StageGrowthSettings growth = null)
     {
-        var table = new StageTable();
+        var table = new StageTable { growth = growth };
         string[] lines = (text ?? string.Empty).Split('\n');
 
         // 0번 줄은 머리글
@@ -115,6 +120,7 @@ public class StageTable
         }
 
         table.Validate(sourceName);
+        table.ValidateGrowth(sourceName);
         return table;
     }
 
@@ -345,20 +351,84 @@ public class StageTable
         }
     }
 
-    public bool HasStage(int stage) => stages.ContainsKey(stage);
+    // 증가율로 만드는 스테이지의 설정이 몬스터 목록과 맞는지 확인한다.
+    private void ValidateGrowth(string sourceName)
+    {
+        if (growth == null || IsEmpty)
+        {
+            return;
+        }
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            string id = GetId(i);
+            if (id.Length == 0)
+            {
+                continue;
+            }
+
+            if (!growth.HasEntry(id))
+            {
+                warnings.Add($"{sourceName}: 스테이지 증가율에 {id}가 없어 {LastStage}스테이지와 같은 수로 처리합니다.");
+            }
+
+            // 최대 배율까지 늘었을 때의 스테이지당 수
+            int max = enemies[i].MaxPerStage;
+            int count = 0;
+            foreach (RoundSpawnData data in stages[LastStage].Values)
+            {
+                count += growth.GetCount(id, data.GetCount(i), int.MaxValue);
+            }
+
+            if (max > 0 && count > max)
+            {
+                warnings.Add($"{sourceName}: 스테이지 증가율에 따라 {id} 몬스터가 한 스테이지에 {count}개까지 늘어 최대 {max}개를 넘습니다.");
+            }
+        }
+    }
+
+    // CSV에 없고 증가율로 만드는 스테이지인지
+    public bool IsGenerated(int stage) => growth != null && !IsEmpty && stage > LastStage;
+
+    public bool HasStage(int stage) => stages.ContainsKey(stage) || IsGenerated(stage);
+
+    // 스테이지의 라운드 목록. 증가율로 만드는 스테이지는 CSV 마지막 스테이지의 목록(늘리기 전 몬스터 수)이다.
+    private bool TryGetRounds(int stage, out SortedDictionary<int, RoundSpawnData> rounds)
+    {
+        return stages.TryGetValue(IsGenerated(stage) ? LastStage : stage, out rounds);
+    }
 
     public bool TryGet(int stage, int round, out RoundSpawnData data)
     {
         data = null;
-        return stages.TryGetValue(stage, out SortedDictionary<int, RoundSpawnData> rounds) && rounds.TryGetValue(round, out data);
+        if (!TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds) || !rounds.TryGetValue(round, out data))
+        {
+            return false;
+        }
+
+        if (IsGenerated(stage))
+        {
+            var counts = new int[enemies.Count];
+            for (int i = 0; i < counts.Length; i++)
+            {
+                counts[i] = growth.GetCount(GetId(i), data.GetCount(i), stage - LastStage);
+            }
+
+            data = new RoundSpawnData(stage, round, counts);
+        }
+
+        return true;
     }
 
-    public bool Contains(int stage, int round) => TryGet(stage, round, out _);
+    public bool Contains(int stage, int round)
+    {
+        return TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds) && rounds.ContainsKey(round);
+    }
 
     // 스테이지에 있는 가장 큰 라운드 번호. 스테이지가 없으면 0이다.
     public int GetLastRound(int stage)
     {
-        if (!stages.TryGetValue(stage, out SortedDictionary<int, RoundSpawnData> rounds))
+        if (!TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds))
         {
             return 0;
         }
@@ -374,7 +444,7 @@ public class StageTable
 
     public int GetFirstRound(int stage)
     {
-        if (!stages.TryGetValue(stage, out SortedDictionary<int, RoundSpawnData> rounds))
+        if (!TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds))
         {
             return 0;
         }
@@ -387,7 +457,7 @@ public class StageTable
         return 0;
     }
 
-    // 다음 스테이지 번호. 없으면 0이다.
+    // 다음 스테이지 번호. 증가율이 있으면 끝없이 이어지고, 없으면 CSV의 마지막 스테이지에서 0이다.
     public int GetNextStage(int stage)
     {
         foreach (int key in stages.Keys)
@@ -398,12 +468,17 @@ public class StageTable
             }
         }
 
-        return 0;
+        return IsGenerated(stage + 1) ? stage + 1 : 0;
     }
 
     // 이전 스테이지 번호. 없으면 0이다.
     public int GetPreviousStage(int stage)
     {
+        if (IsGenerated(stage - 1))
+        {
+            return stage - 1;
+        }
+
         int previous = 0;
         foreach (int key in stages.Keys)
         {
@@ -421,7 +496,7 @@ public class StageTable
     // 다음 라운드 번호. 같은 스테이지에 없으면 0이다.
     public int GetNextRound(int stage, int round)
     {
-        if (!stages.TryGetValue(stage, out SortedDictionary<int, RoundSpawnData> rounds))
+        if (!TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds))
         {
             return 0;
         }
@@ -440,7 +515,7 @@ public class StageTable
     // 이전 라운드 번호. 같은 스테이지에 없으면 0이다.
     public int GetPreviousRound(int stage, int round)
     {
-        if (!stages.TryGetValue(stage, out SortedDictionary<int, RoundSpawnData> rounds))
+        if (!TryGetRounds(stage, out SortedDictionary<int, RoundSpawnData> rounds))
         {
             return 0;
         }

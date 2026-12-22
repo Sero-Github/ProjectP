@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 
 // 스테이지, 라운드 진행. 🏰 스테이지 문서 2, 4, 5를 따른다.
-// - 라운드마다 CSV의 몬스터를 roundDuration초 동안 모두 소환하고, 다 소환한 뒤 모든 몬스터를 처치하면 승리한다.
+// - 라운드마다 스테이지 표(CSV, 이후 스테이지는 StageGrowthSettings로 자동 계산)의 몬스터를 roundDuration초 동안 모두 소환하고, 다 소환한 뒤 모든 몬스터를 처치하면 승리한다.
 // - 승리하면 다음 라운드(없으면 다음 스테이지 첫 라운드)로 가고, 처음 가는 라운드면 최고 도달 라운드로 기록한다.
 // - 사망하면 최고 도달 라운드의 이전 라운드(없으면 이전 스테이지 마지막 라운드)로 간다. 계속 사망해도 그보다 더 밀려나지 않는다.
 //   (문서 5의 "현재 이전 라운드"를 바꾼 규칙. Develop Document/history/2026-11-30 패배 시 라운드 이동 변경.md)
@@ -104,7 +104,7 @@ public class RoundManager : MonoBehaviour
             return;
         }
 
-        table = StageTable.Parse(settings.StageCsv, spawner.Enemies);
+        table = StageTable.Parse(settings.StageCsv, spawner.Enemies, settings.StageGrowth);
         if (table.IsEmpty)
         {
             enabled = false;
@@ -297,7 +297,7 @@ public class RoundManager : MonoBehaviour
         BossFirstCleared?.Invoke(stage);
     }
 
-    // 다음 라운드 -> 다음 스테이지 첫 라운드 -> (마지막 스테이지 마지막 라운드면) 같은 라운드 반복
+    // 다음 라운드 -> 다음 스테이지 첫 라운드 -> (증가율 설정이 없고 CSV의 마지막 라운드면) 같은 라운드 반복
     private void MoveToNextRound()
     {
         int nextRound = table.GetNextRound(CurrentStage, CurrentRound);

@@ -135,7 +135,7 @@ public class BalanceTestController : MonoBehaviour
         counts = new int[spawner.Enemies.Count];
         SpawnDuration = roundSettings.RoundDuration;
 
-        table = StageTable.Parse(roundSettings.StageCsv, spawner.Enemies);
+        table = StageTable.Parse(roundSettings.StageCsv, spawner.Enemies, roundSettings.StageGrowth);
         if (!table.IsEmpty)
         {
             Stage = table.FirstStage;
