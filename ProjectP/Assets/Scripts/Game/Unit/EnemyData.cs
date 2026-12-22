@@ -42,6 +42,11 @@ public class EnemyData : ScriptableObject
     [Min(0.05f)]
     [SerializeField] private float contactInterval = 1f;
 
+    [Header("외형")]
+    [Tooltip("한 바퀴 회전하는 데 걸리는 시간(초). 그림만 돌고 충돌 판정은 돌지 않습니다. 0이면 회전하지 않습니다.")]
+    [Min(0f)]
+    [SerializeField] private float rotationPeriod = 2f;
+
     [Header("액티브 블록 드롭")]
     [Tooltip("보스 라운드에서 처치했을 때 액티브 블록을 드롭할 확률(0~1). 그 스테이지 보스를 처음 처치한 뒤부터 적용합니다. 🧱 블록 4-2")]
     [Range(0f, 1f)]
@@ -89,6 +94,7 @@ public class EnemyData : ScriptableObject
 
     public float MoveSpeed => moveSpeed;
     public float ContactInterval => contactInterval;
+    public float RotationPeriod => rotationPeriod;
     public float ActiveBlockDropChance => activeBlockDropChance;
     public EnemyMovement Movement => movement;
     public float CoolMovement => coolMovement;

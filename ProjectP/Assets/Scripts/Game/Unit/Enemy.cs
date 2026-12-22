@@ -31,6 +31,7 @@ public class Enemy : Unit
 
     private Rigidbody2D rb;
     private Collider2D bodyCollider;
+    // 회전하는 그림. 충돌 판정과 버프 아이콘이 함께 돌지 않도록 코드로 만든 자식 오브젝트에 있다.
     private SpriteRenderer spriteRenderer;
     // 속성이 주입되지 않았을 때의 색. 풀에서 다시 꺼내질 때 이 색으로 돌아간다.
     private Color baseColor;
@@ -89,7 +90,7 @@ public class Enemy : Unit
         rb.bodyType = RigidbodyType2D.Kinematic;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
-        spriteRenderer = GetComponent<SpriteRenderer>();
+        spriteRenderer = CreateVisual(GetComponent<SpriteRenderer>());
         baseColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
         bodyCollider = GetComponent<Collider2D>();
         bodyCollider.isTrigger = true;
@@ -105,6 +106,45 @@ public class Enemy : Unit
 
         // 씬에 직접 배치된 경우를 위해 1레벨로 초기화해 두고, 스포너가 생성 직후 다시 초기화합니다.
         Initialize(1);
+    }
+
+    // 프리팹의 SpriteRenderer를 자식 오브젝트로 옮겨 그린다. 원래 SpriteRenderer는 끈다.
+    private SpriteRenderer CreateVisual(SpriteRenderer source)
+    {
+        if (source == null)
+        {
+            return null;
+        }
+
+        var go = new GameObject("Visual") { layer = gameObject.layer };
+        go.transform.SetParent(transform, false);
+
+        var visual = go.AddComponent<SpriteRenderer>();
+        visual.sprite = source.sprite;
+        visual.color = source.color;
+        visual.sharedMaterial = source.sharedMaterial;
+        visual.flipX = source.flipX;
+        visual.flipY = source.flipY;
+        visual.drawMode = source.drawMode;
+        if (source.drawMode != SpriteDrawMode.Simple)
+        {
+            visual.size = source.size;
+        }
+
+        visual.maskInteraction = source.maskInteraction;
+        visual.sortingLayerID = source.sortingLayerID;
+        visual.sortingOrder = source.sortingOrder;
+        source.enabled = false;
+        return visual;
+    }
+
+    // 👿 몬스터 2-1: 모든 몬스터는 2초 동안 한 바퀴씩 계속 회전한다.
+    private void RotateVisual()
+    {
+        if (spriteRenderer != null && data != null && data.RotationPeriod > 0f)
+        {
+            spriteRenderer.transform.Rotate(0f, 0f, -360f / data.RotationPeriod * Time.deltaTime);
+        }
     }
 
     private void OnEnable()
@@ -236,6 +276,8 @@ public class Enemy : Unit
 
     private void Update()
     {
+        RotateVisual();
+
         if (elementStatus == null || IsDead)
         {
             return;

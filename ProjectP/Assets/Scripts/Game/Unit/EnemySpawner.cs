@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Pool;
 
 // 라운드마다 정해진 소환 순서(SpawnSequence)대로, 라운드 시간 동안 같은 간격으로 몬스터를 소환한다.
+// 맵에 몬스터가 하나도 없으면 간격을 기다리지 않고 다음 몬스터를 바로 소환한다. 이때 소환 타이머는 그대로 흐른다(🏰 스테이지 3장).
 // 어떤 라운드를 언제 시작할지는 RoundManager가 정한다.
 public class EnemySpawner : MonoBehaviour
 {
@@ -92,7 +93,7 @@ public class EnemySpawner : MonoBehaviour
         return pool;
     }
 
-    // 소환 순서 전체를 duration초 동안 같은 간격(duration / 개수)으로 소환한다. 첫 몬스터는 첫 간격이 지난 뒤 나온다.
+    // 소환 순서 전체를 duration초 동안 같은 간격(duration / 개수)으로 소환한다. 첫 몬스터는 맵이 비어 있으므로 바로 나온다.
     public void StartRound(List<int> spawnSequence, float duration, int roundLevel)
     {
         sequence = spawnSequence ?? new List<int>();
@@ -143,6 +144,13 @@ public class EnemySpawner : MonoBehaviour
         while (timer >= interval && IsSpawning)
         {
             timer -= interval;
+            Spawn(sequence[nextIndex]);
+            nextIndex++;
+        }
+
+        // 타이머는 건드리지 않으므로, 일찍 나온 만큼 라운드의 소환이 빨리 끝난다.
+        if (IsSpawning && Enemy.Actives.Count == 0)
+        {
             Spawn(sequence[nextIndex]);
             nextIndex++;
         }

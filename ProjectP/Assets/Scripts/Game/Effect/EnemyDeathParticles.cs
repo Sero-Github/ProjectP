@@ -101,8 +101,9 @@ public class EnemyDeathParticles : MonoBehaviour
         ShapeParticles shape = GetShape(source);
         Transform sourceTransform = source.transform;
 
-        Vector3 center = source.bounds.center;
-        Vector3 extents = source.bounds.extents;
+        Vector3 center = sourceTransform.TransformPoint(source.sprite.bounds.center);
+        // 회전한 몬스터는 bounds가 커지므로, 회전하지 않은 스프라이트 크기로 조각 크기를 정한다.
+        Vector3 extents = Vector3.Scale(source.sprite.bounds.extents, sourceTransform.lossyScale);
         float bodySize = Mathf.Max(extents.x, extents.y) * 2f;
         float bodyRadius = Mathf.Max(0.0001f, bodySize * 0.5f);
 

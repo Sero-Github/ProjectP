@@ -20,6 +20,7 @@ MonoBehaviour:
   defenseMultiplier: 2
   moveSpeed: 0.6
   contactInterval: 1
+  rotationPeriod: 2
   activeBlockDropChance: 0
   movement: 0
   coolMovement: 5
