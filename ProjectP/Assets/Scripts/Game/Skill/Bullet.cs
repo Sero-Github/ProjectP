@@ -6,6 +6,9 @@ public class Bullet : MonoBehaviour
 {
     [SerializeField] private float offscreenMargin = 0.5f;
 
+    [Tooltip("무속성 탄환의 외곽선(자식 오브젝트). 흰 배경에서 흰 탄환이 보이도록 하며, 속성 탄환에서는 끕니다. 색과 두께는 플레이어 외곽선과 같습니다.")]
+    [SerializeField] private SpriteRenderer outlineRenderer;
+
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private Camera targetCamera;
@@ -76,6 +79,12 @@ public class Bullet : MonoBehaviour
         if (spriteRenderer != null && BlockManager.Instance != null)
         {
             spriteRenderer.color = BlockManager.Instance.GetColorForCore((int)hit.Element);
+        }
+
+        // 풀에서 속성 탄환과 무속성 탄환이 같은 오브젝트를 돌려 쓰므로 발사마다 켜고 끈다.
+        if (outlineRenderer != null)
+        {
+            outlineRenderer.enabled = hit.Element == Element.None;
         }
 
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
