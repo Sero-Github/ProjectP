@@ -4,14 +4,14 @@ using UnityEngine;
 // 플레이어를 지원하는 작은 화살촉 모양 크리쳐. ⚔️ 스킬 문서 3-4와 2026-12-06 회의록 1-2(지원 리메이크)를 따른다.
 // 1. 등장: 풀에서 꺼낸 다음 프레임에 플레이어 위치에서 나타나 플레이어 주위의 원으로 간다.
 // 2. 돌진: SupportShooter가 고른 타겟을 향해 지금 위치에서 날아간다. 원을 돌던 느린 속도에서 최고 속도까지 점점 빨라진다.
-//    새로 부딪친 적을 타격하면 쿨타임이 시작된다.
+//    새로 부딪친 적을 타격하면 쿨타임이 시작된다. 출격할 때 이미 타겟에 닿아 있으면 그 자리에서 바로 타격한다.
 // 3. 통과: 같은 방향으로 적의 몸을 빠져나갈 만큼 더 날아간다.
 // 4. 복귀: 왼쪽(반시계)으로 일정한 반지름의 원호를 그리며 돌아, 플레이어 주위 원의 조금 앞쪽을 향해 날아간다.
 // 5. 회전: 원에 닿으면 플레이어를 중심으로 반시계 방향으로 돈다.
 // 타격한 뒤(3~5)에는 원을 도는 속도까지 점점 느려진다. 쿨타임이 끝나면 SupportShooter가 다음 타겟을 골라 2로 보낸다.
 // 화면에 적이 없으면 계속 돌며 기다린다. 돌진 중 타겟이 먼저 죽으면 쿨타임 없이 바로 다음 타겟을 고르고, 없으면 원으로 돌아간다.
 // 몸체는 언제나 충돌 판정이 있어, 쿨타임 중에도 지나가다 부딪친 적에게 대미지를 준다.
-// 적 하나는 닿을 때 한 번만 맞고, 떨어졌다가 다시 닿으면 또 맞는다. 쿨타임을 시작하는 것은 돌진 중의 타격뿐이다.
+// 적 하나는 닿을 때 한 번만 맞고, 떨어졌다가 다시 닿거나 닿은 채로 다시 타겟이 되면 또 맞는다. 쿨타임을 시작하는 것은 돌진 중의 타격뿐이다.
 // 플레이어가 죽으면(게임 오버) 몬스터와 같은 파티클로 터지며 사라지고, 다음 라운드가 시작되면 다시 나타난다.
 // 끝이 이동 방향을 가리키는 몸체(PointerSprite)에 속성 색을 옅게 입힌 꼬리(TrailRenderer)가 따라온다.
 // 꼬리는 지나간 자리를 일정 시간 남기므로 빠를수록 길고 느릴수록 짧다. 이동은 SupportShooter가 매 프레임 Tick으로 진행한다.
@@ -48,7 +48,7 @@ public class SupportCreature : MonoBehaviour
     // 몸체가 이동 방향을 따라 도는 최대 속도(도/초). 출격할 때나 원에 올라탈 때 방향이 갑자기 바뀌어도 부드럽게 돈다.
     private const float FaceTurnSpeed = 720f;
 
-    // 지금 몸체에 닿아 있는 적. 여기에 있는 동안은 다시 맞지 않는다.
+    // 지금 몸체에 닿아 있는 적. 여기에 있는 동안은 다시 타겟이 되어 돌진할 때 말고는 맞지 않는다.
     private readonly HashSet<Enemy> touching = new HashSet<Enemy>();
     private readonly List<Contact> contacts = new List<Contact>();
 
@@ -241,11 +241,27 @@ public class SupportCreature : MonoBehaviour
 
         // 빠르게 움직여도 적을 건너뛰지 않도록 이번 프레임에 지나는 선분으로 잰다.
         // 이미 닿아 있던 적을 빼고 가장 먼저 새로 닿는 적에서 멈춰 타격한다. 그 뒤의 적은 통과하며 다음 프레임에 맞는다.
+        // 타겟에 이미 닿아 있으면 새로 닿을 수 없어 타겟에 붙은 채 돌진이 끝나지 않으므로, 지금 자리에서 바로 타격한다.
         CollectContacts(from, to);
         int strikeIndex = -1;
         for (int i = 0; i < contacts.Count; i++)
         {
-            if (!touching.Contains(contacts[i].Enemy) && (strikeIndex < 0 || contacts[i].T < contacts[strikeIndex].T))
+            Contact contact = contacts[i];
+            if (touching.Contains(contact.Enemy))
+            {
+                if (contact.Enemy != target)
+                {
+                    continue;
+                }
+
+                contact.T = 0f;
+                contact.Point = from;
+                contacts[i] = contact;
+                strikeIndex = i;
+                break;
+            }
+
+            if (strikeIndex < 0 || contact.T < contacts[strikeIndex].T)
             {
                 strikeIndex = i;
             }
@@ -261,13 +277,13 @@ public class SupportCreature : MonoBehaviour
         Contact strike = contacts[strikeIndex];
         Move(strike.Point);
 
-        // 멈춘 지점까지 닿은 적만 닿아 있는 것으로 남긴다.
-        touching.Clear();
+        // 이미 닿아 있던 적(T가 -1)과 멈춘 지점까지 닿은 적만 닿아 있는 것으로 남긴다.
+        RefreshTouching();
         foreach (Contact contact in contacts)
         {
-            if (contact.T <= strike.T)
+            if (contact.T > strike.T)
             {
-                touching.Add(contact.Enemy);
+                touching.Remove(contact.Enemy);
             }
         }
 

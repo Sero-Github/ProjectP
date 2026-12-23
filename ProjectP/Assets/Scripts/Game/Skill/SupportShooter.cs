@@ -7,6 +7,7 @@ using UnityEngine;
 // 타겟은 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위(SkillState.TargetPriority)로 고르되,
 // 거리는 근거리·위협 우선(동점 처리)은 크리쳐의 지금 위치에서, 원거리는 플레이어 위치에서 잰다(GetOrigin). 한 속성의 크리쳐는 모두 같은 우선순위를 쓴다.
 // 쿨타임은 출격하는 순간의, 타격은 부딪치는 순간의 블록 스탯으로 정한다. 다른 속성의 크리쳐끼리는 쿨타임의 10% 간격을 두고 출격한다(SkillFireSpacing).
+// 여러 속성이 출격을 기다리면 가장 오래 기다린 속성부터 나간다.
 // 플레이어가 죽으면(게임 오버) 크리쳐도 터지며 사라지고, 다음 라운드 시작 때 플레이어가 되살아나면(Player.Revived) 다시 나타난다.
 // 크리쳐는 프리팹 없이 코드로 만들고, 블록이 빠져 남는 크리쳐는 비활성화해 두었다가 다시 쓴다.
 public class SupportShooter : MonoBehaviour
@@ -27,6 +28,8 @@ public class SupportShooter : MonoBehaviour
         // 같은 속성 지원 블록들의 우선순위별 점수 합계가 가장 높은 타격 우선순위.
         public TargetPriority Priority { get; set; } = TargetPriority.Nearest;
         public List<SupportCreature> Creatures { get; } = new List<SupportCreature>();
+        // 출격할 수 있는 크리쳐가 기다리기 시작한 시각(Time.time). 기다리는 크리쳐가 없으면 음수다.
+        public float WaitingSince { get; set; } = -1f;
     }
 
     // 데이터의 쿨타임을 아주 짧게 넣어도 매 프레임 출격하지 않도록 두는 최소 쿨타임. 쿨타임 감소 상한은 BlockStatTotals가 적용합니다.
@@ -194,6 +197,8 @@ public class SupportShooter : MonoBehaviour
 
         float deltaTime = Time.deltaTime;
         BlockStatTotals blockStats = SkillManager.Instance != null ? SkillManager.Instance.Stats : BlockStatTotals.Empty;
+        LaunchLongestWaitingLane(blockStats);
+
         foreach (Lane lane in lanes)
         {
             var skillScore = new SkillScore(SkillType.Support, lane.SkillScore);
@@ -206,42 +211,85 @@ public class SupportShooter : MonoBehaviour
 
             for (int i = 0; i < lane.Creatures.Count; i++)
             {
-                SupportCreature creature = lane.Creatures[i];
-                if (creature.NeedsTarget)
-                {
-                    TryLaunch(lane, creature, blockStats, skillScore);
-                }
-
-                creature.Tick(deltaTime, transform.position, hit);
+                lane.Creatures[i].Tick(deltaTime, transform.position, hit);
             }
         }
     }
 
-    // 쿨타임이 끝난 크리쳐에게 다음 타겟을 정해 출격시킨다.
-    private void TryLaunch(Lane lane, SupportCreature creature, BlockStatTotals blockStats, SkillScore skillScore)
+    // 쿨타임이 끝난 크리쳐가 있는 속성 가운데 가장 오래 기다린 속성을 출격시킨다. 같은 시각이면 속성 순서가 앞선 쪽이 먼저다.
+    // 속성 순서대로 출격시키면 크리쳐가 많을 때 앞 속성이 간격을 계속 차지해 뒤 속성(회색 등)이 거의 나가지 못한다.
+    // 같은 이유로, 방금 출격한 속성도 더 오래 기다린 다른 속성이 있으면 먼저 나가지 않는다.
+    private void LaunchLongestWaitingLane(BlockStatTotals blockStats)
     {
+        Lane next = null;
+        foreach (Lane lane in lanes)
+        {
+            if (!HasReadyCreature(lane))
+            {
+                lane.WaitingSince = -1f;
+                continue;
+            }
+
+            if (lane.WaitingSince < 0f)
+            {
+                lane.WaitingSince = Time.time;
+            }
+
+            if (next == null || lane.WaitingSince < next.WaitingSince)
+            {
+                next = lane;
+            }
+        }
+
+        if (next == null)
+        {
+            return;
+        }
+
         // 돌진 중 타격한 뒤의 쿨타임은 출격하는 순간의 블록 스탯으로 정합니다.
+        var skillScore = new SkillScore(SkillType.Support, next.SkillScore);
         float cooldown = Mathf.Max(MinCooldown,
             blockStats.ApplyCooldown(data.Cooldown, Mathf.Pow(1f - data.BonusCooldownPercent * 0.01f, skillScore.CooldownBonusCount)));
 
         // 다른 속성의 지원 크리쳐가 방금 출격했으면 쿨타임의 10%가 지날 때까지 기다립니다(⚔️ 스킬 문서 3장).
-        float wait = spacing.GetWait(lane.Element, cooldown);
-        if (wait > 0f)
+        if (spacing.GetWait(next.Element, cooldown) > 0f)
         {
-            creature.CooldownTimer = wait;
             return;
         }
 
-        Enemy target = FindTarget(lane, lane.Priority, GetOrigin(lane.Priority, creature));
-        if (target == null)
+        // 같은 속성끼리는 간격을 두지 않으므로, 기다리던 크리쳐가 모두 함께 출격합니다.
+        foreach (SupportCreature creature in next.Creatures)
         {
-            // 쏠 대상이 없으면 플레이어 주위를 돌며 기다리고, 적이 들어오는 즉시 출격합니다.
-            creature.CooldownTimer = 0f;
-            return;
+            if (!creature.NeedsTarget)
+            {
+                continue;
+            }
+
+            Enemy target = FindTarget(next, next.Priority, GetOrigin(next.Priority, creature));
+            if (target == null)
+            {
+                // 쏠 대상이 없으면 플레이어 주위를 돌며 기다리고, 적이 들어오는 즉시 출격합니다.
+                return;
+            }
+
+            creature.Launch(transform.position, target, cooldown);
+            spacing.Record(next.Element);
         }
 
-        creature.Launch(transform.position, target, cooldown);
-        spacing.Record(lane.Element);
+        next.WaitingSince = -1f;
+    }
+
+    private static bool HasReadyCreature(Lane lane)
+    {
+        foreach (SupportCreature creature in lane.Creatures)
+        {
+            if (creature.NeedsTarget)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // 타겟을 고를 때 거리를 재는 기준점.
