@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 // 병합 화면의 블록 슬롯. 즐겨찾기 블록은 받지 않고, 병합할 수 없는 액티브 블록은 안내 팝업을 띄우고 받지 않는다. 블록을 하나만 받으며, 이미 블록이 있으면 새 블록으로 교체하고 기존 블록은 창고로 돌려보낸다.
 // 블록이 들어오거나 빠지면 BlockGrid.Changed가 호출되어 병합 결과 미리보기가 갱신된다.
-// 병합 화면을 닫아도 올려 둔 블록은 남아 있으며, 창고 최대 칸을 셀 때 보유 블록으로 함께 센다(Storage.HeldCount).
+// 병합 화면을 나가면 올려 둔 블록은 창고로 돌아간다(ReturnAllToStorage). 올려 둔 동안에는 창고 최대 칸을 셀 때 보유 블록으로 함께 센다(Storage.HeldCount).
 // 병합할 블록 슬롯(isTargetSlot)은 다음을 더 맡는다.
 // - 남은 병합 횟수가 없는 블록은 받지 않고 안내 팝업을 띄운다.
 // - 블록이 있는 동안 창고에 재료로 쓸 수 있는 블록만 보이도록 필터를 건다. 비거나 병합 화면이 꺼지면 푼다.
@@ -18,7 +18,7 @@ public class MergeSlot : BlockGrid
     [Tooltip("남은 병합 횟수가 없는 블록을 넣으려 할 때 띄울 안내 팝업(병합할 블록 슬롯만)")]
     [SerializeField] private MessagePopup messagePopup;
 
-    // 초기화된 병합 슬롯. 병합 화면이 꺼져 있어도 블록이 남아 있을 수 있어 OnEnable이 아니라 초기화 때 등록한다.
+    // 초기화된 병합 슬롯. 병합 화면이 켜져 있는지와 관계없이 등록해 둔다.
     private static readonly HashSet<MergeSlot> instances = new HashSet<MergeSlot>();
 
     // 모든 병합 슬롯에 올려 두었거나 드래그로 들어 올린 블록 수.
@@ -43,6 +43,27 @@ public class MergeSlot : BlockGrid
     private static void ResetStatics()
     {
         instances.Clear();
+    }
+
+    // 모든 병합 슬롯에 올려 둔 블록을 창고로 돌려보낸다. 병합 화면을 나갈 때 UIManager가 부른다. (🧱 블록 병합 7장)
+    // 오브젝트가 꺼지는 중에는 블록의 부모를 바꿀 수 없으므로, OnDisable이 아니라 화면을 끄기 전에 불러야 한다.
+    public static void ReturnAllToStorage()
+    {
+        Storage storage = Storage.Instance;
+        if (storage == null)
+        {
+            return;
+        }
+
+        foreach (var slot in instances)
+        {
+            Block block = slot != null ? slot.Block : null;
+            if (block != null)
+            {
+                slot.RemoveBlock(block);
+                storage.AddBlock(block);
+            }
+        }
     }
 
     protected override void OnInitialized()

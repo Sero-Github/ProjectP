@@ -64,6 +64,12 @@ namespace ProjectP.Game
 
         private void Show(InventoryScreen screen)
         {
+            // 병합 화면을 끄기 전에 병합 칸의 블록을 창고로 돌려보낸다. 병합 화면이 아니었다면 돌려보낼 블록이 없다.
+            if (screen != InventoryScreen.Merge)
+            {
+                MergeSlot.ReturnAllToStorage();
+            }
+
             // 분해 화면이 꺼질 때 선택을 지우므로, 켜는 화면보다 먼저 끈다.
             if (disassemblePanel != null)
             {
