@@ -9,7 +9,8 @@ using UnityEngine.UI;
 // - 선택에 액티브 블록이 있으면 확인 팝업(SYSTEM_ACTIVE_SKILL_CONSUME)에서 예를 골라야 분해한다. (✨ 액티브 스킬 4장)
 // - 다른 화면으로 가면(화면이 꺼지면) 선택을 초기화한다.
 // - 즐겨찾기 블록은 클릭이나 모두 선택으로 고를 수 없고, 선택한 블록을 즐겨찾기하면 선택에서 빠진다.
-// 드래그 선택과 필터는 이후 작업에서 추가한다.
+// - 창고 필터로 숨긴 블록도 이미 골랐다면 선택을 유지한다. 모두 선택은 보이는 블록만 고른다.
+// 드래그 선택은 이후 작업에서 추가한다.
 public class BlockDisassemblePanel : MonoBehaviour
 {
     // LocaleTable 서식. {0} 선택한 블록 수 / {0} 최소, {1} 최대 큐브
@@ -71,7 +72,7 @@ public class BlockDisassemblePanel : MonoBehaviour
         boundStorage = null;
     }
 
-    // [모두 선택] 버튼: 창고에서 즐겨찾기 블록을 뺀 모든 블록을 선택한다.
+    // [모두 선택] 버튼: 창고에 보이는 블록(필터 결과) 중 즐겨찾기 블록을 뺀 모든 블록을 더 선택한다.
     public void OnClickSelectAll()
     {
         if (boundStorage == null)
@@ -79,7 +80,7 @@ public class BlockDisassemblePanel : MonoBehaviour
             return;
         }
 
-        foreach (var block in boundStorage.GetBlocks())
+        foreach (var block in boundStorage.GetShownBlocks())
         {
             Select(block, true);
         }

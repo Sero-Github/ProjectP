@@ -13,8 +13,9 @@ using UnityEngine.UI;
 //   즐겨찾기 블록은 분해할 수 없으므로 선택 모드에서 잠긴 색으로 보인다. 선택을 막는 것은 BlockDisassemblePanel이 맡는다.
 // - 즐겨찾기 블록은 앞쪽에 모아 둔다. 즐겨찾기 블록끼리는 즐겨찾기한 순서, 나머지는 들어온 순서이다.
 //   즐겨찾기를 켜면 즐겨찾기 묶음의 맨 뒤로, 끄면 즐겨찾기하지 않은 묶음의 맨 앞으로 바로 옮긴다.
-// - 표시 필터(SetFilter)를 걸면 조건에 맞는 블록의 슬롯만 보이고 앞으로 당겨 배치한다. 숨긴 블록도 보유 블록으로 센다.
-//   병합 화면에서 병합할 블록 슬롯(MergeSlot)이 재료로 쓸 수 있는 블록만 보이도록 건다.
+// - 표시 필터를 걸면 조건에 맞는 블록의 슬롯만 보이고 앞으로 당겨 배치한다. 숨긴 블록도 보유 블록으로 센다. 두 필터는 함께 적용한다.
+//   Filter: 플레이어가 필터 창에서 고른 조건(속성, 스킬, 타격 우선순위). 화면을 옮겨도 유지한다.
+//   SetMaterialFilter: 병합 화면에서 병합할 블록 슬롯(MergeSlot)이 재료로 쓸 수 있는 블록만 보이도록 건다.
 [RequireComponent(typeof(RectTransform))]
 public class Storage : MonoBehaviour, IBlockDropTarget
 {
@@ -57,8 +58,8 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     private readonly Dictionary<Block, StorageSlot> slotByBlock = new Dictionary<Block, StorageSlot>();
 
     private Block detachedBlock;
-    // null이면 모든 블록을 보인다.
-    private Predicate<Block> filter;
+    // 병합 재료 필터. null이면 걸지 않는다.
+    private Predicate<Block> materialFilter;
 
     // 블록이 들어오거나 빠질 때 호출된다.
     public event Action BlocksChanged;
@@ -66,9 +67,15 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     public event Action<Block> BlockRemoved;
     // 선택 모드에서 블록이 든 슬롯을 클릭했을 때 호출된다.
     public event Action<Block> BlockClicked;
+    // 보이는 블록이 바뀌었을 수 있을 때(필터, 블록 추가·제거, 정렬) 호출된다.
+    public event Action ShownChanged;
 
     public RectTransform RectTransform => rectTransform;
     public int BlockCount => slots.Count;
+    // 필터에 걸리지 않고 보이는 블록 수. 드래그로 꺼낸 블록의 빈 슬롯도 센다.
+    public int ShownCount { get; private set; }
+    // 플레이어가 고른 필터. 창고가 초기화되기 전에도 쓸 수 있다.
+    public BlockFilter Filter { get; } = new BlockFilter();
     // 설정 에셋이 없을 때 쓰는 기본 칸. 🎒 인벤토리 2장 기준 50칸이다.
     public const int DefaultCapacity = 50;
 
@@ -137,6 +144,14 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         return blocks;
     }
 
+    // 필터에 걸리지 않고 지금 보이는 블록 목록.
+    public List<Block> GetShownBlocks()
+    {
+        var blocks = GetBlocks();
+        blocks.RemoveAll(block => !IsShown(block));
+        return blocks;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -157,6 +172,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         scrollRect = GetComponentInParent<ScrollRect>(true);
         // 인벤토리 패널이 꺼져 있어도 즐겨찾기 정렬이 맞도록, 켜고 끄는 것과 관계없이 구독한다.
         Block.FavoriteChanged += OnBlockFavoriteChanged;
+        Filter.Changed += OnFilterChanged;
 
         if (dropArea == null)
         {
@@ -167,6 +183,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     private void OnDestroy()
     {
         Block.FavoriteChanged -= OnBlockFavoriteChanged;
+        Filter.Changed -= OnFilterChanged;
     }
 
     private void OnEnable()
@@ -395,12 +412,18 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         return slot;
     }
 
-    // 표시 필터를 바꾼다. null이면 해제한다. 보이는 블록이 바뀌므로 스크롤을 맨 위로 올린다.
-    public void SetFilter(Predicate<Block> newFilter)
+    // 병합 재료 필터를 바꾼다. null이면 해제한다.
+    public void SetMaterialFilter(Predicate<Block> newFilter)
     {
         EnsureInitialized();
 
-        filter = newFilter;
+        materialFilter = newFilter;
+        OnFilterChanged();
+    }
+
+    // 보이는 블록이 바뀌므로 스크롤을 맨 위로 올린다.
+    private void OnFilterChanged()
+    {
         Relayout();
 
         if (scrollRect != null)
@@ -410,9 +433,10 @@ public class Storage : MonoBehaviour, IBlockDropTarget
     }
 
     // 드래그로 꺼낸 블록의 슬롯은 드롭에 실패하면 돌아와야 하므로 필터와 관계없이 보인다.
-    private bool IsShown(StorageSlot slot)
+    private bool IsShown(Block block)
     {
-        return filter == null || slot.Block == null || slot.Block == detachedBlock || filter(slot.Block);
+        return block == null || block == detachedBlock
+            || (Filter.Matches(block) && (materialFilter == null || materialFilter(block)));
     }
 
     // 보이는 슬롯만 순서대로 가로 columns칸씩 배치하고, 행 수에 맞춰 Content 높이를 조정한다.
@@ -421,7 +445,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         int shownCount = 0;
         foreach (var slot in slots)
         {
-            bool shown = IsShown(slot);
+            bool shown = IsShown(slot.Block);
             if (slot.gameObject.activeSelf != shown)
             {
                 slot.gameObject.SetActive(shown);
@@ -445,6 +469,9 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         float height = padding * 2f + rowCount * slotLength + Mathf.Max(0, rowCount - 1) * spacing;
 
         rectTransform.sizeDelta = new Vector2(rectTransform.sizeDelta.x, height);
+
+        ShownCount = shownCount;
+        ShownChanged?.Invoke();
     }
 
     public bool TryAccept(Block block, PointerEventData eventData)
@@ -491,10 +518,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
         detachedBlock = null;
 
         // 드래그하는 동안 필터가 바뀌었을 수 있어, 돌아온 블록의 슬롯도 필터에 맞춘다.
-        if (filter != null)
-        {
-            Relayout();
-        }
+        Relayout();
     }
 
     public void Release(Block block)

@@ -107,6 +107,13 @@ UI_INVENTORY,인벤토리,
 UI_MERGE_SLOT,병합 칸,
 UI_COUNT,{0:N0}개,{0} 개수
 
+# 창고 필터 (속성, 스킬, 타격 우선순위 이름은 블록 설명 창의 키를 함께 쓴다)
+UI_FILTER,필터,필터 창 제목
+UI_FILTER_ALL,전체 {0:N0}개,{0} 블록 수. 필터가 없을 때
+UI_FILTER_ACTIVE,필터 적용 중 · {0:N0}개 표시,{0} 보이는 블록 수
+UI_FILTER_SHOWN,{0:N0}개 표시,{0} 보이는 블록 수. 필터 없이 병합 재료만 보일 때
+UI_FILTER_EMPTY,조건에 맞는 블록이 없습니다.,창고에 보이는 블록이 없을 때
+
 # 가방 탭과 레벨업
 UI_BACKPACK_TAB,가방 {0},{0} 가방 번호(1부터)
 UI_BACKPACK_LEVEL_UP,가방 레벨업 <size=75%>Lv.{0} → {1}</size>,{0} 지금 레벨 {1} 다음 레벨

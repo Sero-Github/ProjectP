@@ -79,7 +79,7 @@ public class MergeSlot : BlockGrid
 
         if (Storage.Instance != null)
         {
-            Storage.Instance.SetFilter(null);
+            Storage.Instance.SetMaterialFilter(null);
         }
 
         if (messagePopup != null && messagePopup.IsOpen)
@@ -107,7 +107,7 @@ public class MergeSlot : BlockGrid
         }
 
         Block target = Block;
-        storage.SetFilter(target != null ? candidate => IsMaterialFor(target, candidate) : null);
+        storage.SetMaterialFilter(target != null ? candidate => IsMaterialFor(target, candidate) : null);
     }
 
     private static bool HasRemainingMerges(Block block)
