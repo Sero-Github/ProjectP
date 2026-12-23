@@ -26,7 +26,7 @@ public class BalanceTestUI : MonoBehaviour
     }
 
     private const float LeftWidth = 660f;
-    private const float RightWidth = 500f;
+    private const float RightWidth = 580f;
     private const float Margin = 10f;
     private const float RefreshInterval = 0.2f;
     private static readonly float[] Speeds = { 1f, 2f, 4f };
@@ -421,14 +421,15 @@ public class BalanceTestUI : MonoBehaviour
         }
         else
         {
-            builder.Append("<b>출처<pos=48%>대미지<pos=70%>비율<pos=84%>초당</b>");
+            builder.Append("<b>출처<pos=30%>대미지<pos=47%>막힌 대미지<pos=70%>비율<pos=84%>DPS</b>");
             foreach (BalanceTestController.DamageRecord record in records)
             {
                 float share = controller.TotalDamage > 0 ? record.Total * 100f / controller.TotalDamage : 0f;
                 float dps = elapsed > 0f ? record.Total / elapsed : 0f;
                 builder.AppendLine();
                 builder.Append(GetSourceName(record.Source))
-                    .Append("<pos=48%>").Append(record.Total)
+                    .Append("<pos=30%>").Append(record.Total)
+                    .Append("<pos=47%>").Append(record.Blocked)
                     .Append("<pos=70%>").Append(share.ToString("0.0")).Append('%')
                     .Append("<pos=84%>").Append(dps.ToString("0.0"));
             }

@@ -21,8 +21,9 @@ public class Enemy : Unit
     public static event Action<Enemy> Killed;
     // 처치가 아닌 이유(플레이어 사망 등)로 사라졌을 때 발생합니다. 몬스터별 기록을 지울 때 Killed와 함께 구독합니다.
     public static event Action<Enemy> Despawned;
-    // 공격 스킬이나 속성 효과로 체력이 실제로 깎였을 때 발생합니다. (출처, 깎인 체력) 밸런스 테스트 씬이 출처별 대미지를 모을 때 씁니다.
-    public static event Action<DamageSource, int> DamageTaken;
+    // 공격 스킬이나 속성 효과의 대미지를 받았을 때 발생합니다. (출처, 깎인 체력, 방어력에 막힌 대미지) 모두 막혀 체력이 깎이지 않아도 발생합니다.
+    // 밸런스 테스트 씬이 출처별 대미지를 모을 때 씁니다.
+    public static event Action<DamageSource, int, int> DamageTaken;
 
     // 체력, 방어력, 공격력, 속도는 모두 이 데이터와 레벨로 계산합니다. 인스펙터의 Stats 값은 덮어씌워집니다.
     [SerializeField] private EnemyData data;
@@ -231,7 +232,7 @@ public class Enemy : Unit
 
         if (elementStatus == null)
         {
-            ReportDamage(DamageSource.FromHit(hit), TakeDamage(hit.Damage));
+            TakeDamage(DamageSource.FromHit(hit), hit.Damage);
             return;
         }
 
@@ -243,7 +244,7 @@ public class Enemy : Unit
 
         // 이 타격으로 죽어 풀로 돌아가도 폭발과 감전 공격은 맞은 자리에서 일어난다.
         Vector2 position = transform.position;
-        ReportDamage(DamageSource.FromHit(hit), TakeDamage(hit.Damage));
+        TakeDamage(DamageSource.FromHit(hit), hit.Damage);
 
         if (result.ExplosionDamage > 0)
         {
@@ -287,7 +288,7 @@ public class Enemy : Unit
         EnemyElementStatus.TickResult tick = elementStatus.Tick(Time.deltaTime);
         if (tick.PoisonDamage > 0)
         {
-            ReportDamage(new DamageSource(DamageKind.Poison, SkillType.None, Element.Purple), TakeDamage(tick.PoisonDamage));
+            TakeDamage(new DamageSource(DamageKind.Poison, SkillType.None, Element.Purple), tick.PoisonDamage);
         }
 
         ShockChain(transform.position, tick.Shock);
@@ -448,11 +449,20 @@ public class Enemy : Unit
         Gizmos.DrawWireSphere(transform.position, data.BuffDistance);
     }
 
-    private static void ReportDamage(DamageSource source, int applied)
+    // 대미지를 받고 출처와 함께 알린다. 막힌 대미지는 방어력이 줄인 양이며, 남은 체력을 넘은 대미지는 어느 쪽에도 넣지 않는다.
+    private void TakeDamage(DamageSource source, int damage)
     {
-        if (applied > 0)
+        if (IsDead || damage <= 0)
         {
-            DamageTaken?.Invoke(source, applied);
+            return;
+        }
+
+        // 이 대미지로 죽으면 상태가 바뀔 수 있으므로 대미지를 주기 전에 계산한다.
+        int blocked = damage - ApplyDefense(damage);
+        int applied = TakeDamage(damage);
+        if (applied > 0 || blocked > 0)
+        {
+            DamageTaken?.Invoke(source, applied, blocked);
         }
     }
 
@@ -470,7 +480,7 @@ public class Enemy : Unit
         {
             if (enemy != this && !enemy.IsDead && ((Vector2)enemy.transform.position - center).sqrMagnitude <= sqrRadius)
             {
-                ReportDamage(new DamageSource(DamageKind.Explosion, SkillType.None, Element.Red), enemy.TakeDamage(damage));
+                enemy.TakeDamage(new DamageSource(DamageKind.Explosion, SkillType.None, Element.Red), damage);
             }
         }
 
@@ -496,7 +506,7 @@ public class Enemy : Unit
 
         if (!IsDead)
         {
-            ReportDamage(source, TakeDamage(shock.Damage));
+            TakeDamage(source, shock.Damage);
         }
 
         float sqrRadius = elementSettings.ShockChainRadius * elementSettings.ShockChainRadius;
@@ -534,7 +544,7 @@ public class Enemy : Unit
             // 이 대미지로 죽어 풀로 돌아가도 다음 적은 맞은 자리에서 찾는다.
             current = target.transform.position;
             shockPoints.Add(current);
-            ReportDamage(source, target.TakeDamage(shock.Damage));
+            target.TakeDamage(source, shock.Damage);
         }
 
         effectTargets.Clear();

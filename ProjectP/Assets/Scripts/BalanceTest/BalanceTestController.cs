@@ -8,7 +8,7 @@ using UnityEngine;
 //   실제 게임과 달리 같은 스킬·속성 블록을 여러 개 넣을 수 있고, SkillManager가 점수를 합쳐 하나의 스킬로 쓴다.
 // - 시작하면 남은 몬스터를 지우고 플레이어를 되살린 뒤 소환한다. 소환이 끝나고 몬스터를 모두 잡으면 승리, 플레이어가 죽으면 패배이다.
 //   다음 라운드로 넘어가지 않고, 저장 파일(save.json)과 블록 드롭은 쓰지 않는다.
-// - 진행 중에 몬스터가 받은 대미지를 출처(스킬·속성, 속성 효과)별로 모은다.
+// - 진행 중에 몬스터가 받은 대미지와 방어력에 막힌 대미지를 출처(스킬·속성, 속성 효과)별로 모은다.
 public class BalanceTestController : MonoBehaviour
 {
     public enum TestState
@@ -43,7 +43,10 @@ public class BalanceTestController : MonoBehaviour
         }
 
         public DamageSource Source { get; }
+        // 방어력을 뚫고 실제로 깎은 체력
         public long Total { get; set; }
+        // 방어력에 막힌 대미지
+        public long Blocked { get; set; }
         public int Hits { get; set; }
     }
 
@@ -107,7 +110,7 @@ public class BalanceTestController : MonoBehaviour
     public int SpawnedCount => spawner != null ? spawner.SpawnedCount : 0;
     public int SpawnTotal { get; private set; }
     public long TotalDamage { get; private set; }
-    // 대미지가 많은 순서
+    // 대미지가 많은 순서. 같으면 막힌 대미지가 많은 순서
     public IReadOnlyList<DamageRecord> DamageRecords => damageList;
 
     public bool Invincible { get; private set; }
@@ -563,7 +566,7 @@ public class BalanceTestController : MonoBehaviour
         }
     }
 
-    private void OnDamageTaken(DamageSource source, int applied)
+    private void OnDamageTaken(DamageSource source, int applied, int blocked)
     {
         if (State != TestState.Running)
         {
@@ -579,9 +582,10 @@ public class BalanceTestController : MonoBehaviour
         }
 
         record.Total += applied;
+        record.Blocked += blocked;
         record.Hits++;
         TotalDamage += applied;
-        damageList.Sort((a, b) => b.Total.CompareTo(a.Total));
+        damageList.Sort((a, b) => a.Total != b.Total ? b.Total.CompareTo(a.Total) : b.Blocked.CompareTo(a.Blocked));
     }
 
     // ---------- 프리셋 ----------
