@@ -34,7 +34,7 @@ MonoBehaviour:
   - {r: 0.87058824, g: 0.87058824, b: 0.87058824, a: 1}
   statData: {fileID: 11400000, guid: 09c0fc0cc0c149ce9370050af414d116, type: 2}
   unlockSettings: {fileID: 11400000, guid: f9543ae194b73fedbcd88d41f3be0ae5, type: 2}
-  dropRatePercent: 0.5
+  dropRatePercent: 30
   scorePerCell: 5
   maxMergeCount: 3
   mergeCubePerScore: 30
