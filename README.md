@@ -78,9 +78,8 @@ ProjectP/
     └── Assets/
         ├── Data/            # ScriptableObject 설정, StageTable.csv
         ├── Prefabs/         # 블록, 탄환, 몬스터 프리팹
-        ├── Scenes/          # Main(타이틀), Game(인게임), Test* (테스트 씬)
+        ├── Scenes/          # Game(인게임, 시작 씬), BalanceTest(테스트 씬)
         └── Scripts/
-            ├── Main/        # 타이틀 메뉴
             ├── Game/
             │   ├── Block/       # 블록 생성 · 드롭 · 스탯
             │   ├── Inventory/   # 가방 · 창고 그리드, 드래그 앤 드롭
@@ -91,7 +90,7 @@ ProjectP/
             │   ├── Unit/        # 플레이어 · 몬스터
             │   ├── Effect/      # 폭발 · 사망 파티클 연출
             │   ├── Save/        # JSON 저장 / 불러오기
-            │   └── UI/          # 라운드 · 스킬 상태 표시, 일시정지 메뉴
+            │   └── UI/          # 라운드 · 스킬 상태 표시, 일시정지 메뉴 · 설정 창
             ├── Editor/      # 커스텀 인스펙터, 에디터 메뉴, EditMode 테스트
             └── Test/        # 테스트용 스크립트
 ```
@@ -100,11 +99,11 @@ ProjectP/
 
 1. Unity Hub에서 **Unity `6000.3.12f1`** 을 설치합니다.
 2. 저장소를 클론한 뒤 Unity Hub에서 `ProjectP/ProjectP` 폴더를 프로젝트로 엽니다.
-3. `Assets/Scenes/Main.unity` 를 열고 Play 합니다. (빌드 순서: `Main` → `Game`)
+3. `Assets/Scenes/Game.unity` 를 열고 Play 합니다. (빌드에도 `Game` 씬만 들어갑니다)
 
 ### 조작
 - 전투는 자동으로 진행됩니다. 블록은 마우스 드래그로 가방 · 창고 · 병합 슬롯에 배치합니다.
-- `ESC` — 일시정지 메뉴
+- `ESC` — 일시정지 메뉴 (팝업이나 설정 창이 열려 있으면 그것부터 닫기)
 
 ### 데이터 수정
 - **스테이지 구성**: `Assets/Data/StageTable.csv` (`Stage, Round, Circle, Triangle, Square, Pentagon`)
