@@ -7,6 +7,7 @@ using UnityEngine.UI;
 // - 필터가 걸려 있으면 필터 버튼을 어두운 색으로 바꾼다. 초기화 버튼은 BlockFilterResetButton이 맡는다.
 // - 필터 창은 가방을 일부 가리므로 창 바깥을 누르면 닫는다(블록 드래그를 시작할 때도 닫힌다).
 //   누른 것은 그대로 아래 UI에 전달한다. 이 줄의 필터·초기화 버튼을 누를 때는 닫지 않는다.
+// - 필터 창의 스탯 줄은 스탯 블록 버튼을 켰을 때만 보이고, 그만큼 창이 아래로 늘어난다.
 // - 조건에 맞는 블록이 하나도 없으면 창고에 안내 문구를 보여 준다.
 public class BlockFilterBar : MonoBehaviour
 {
@@ -24,6 +25,12 @@ public class BlockFilterBar : MonoBehaviour
     [SerializeField] private RectTransform popup;
     [Tooltip("눌러도 필터 창을 닫지 않는 버튼(이 줄의 필터, 초기화 버튼)")]
     [SerializeField] private RectTransform[] keepOpenAreas;
+    [Tooltip("스탯 블록 버튼을 켰을 때만 보이는 스탯 줄. 필터 창의 맨 아래에 둡니다.")]
+    [SerializeField] private RectTransform statSection;
+    [Tooltip("스탯 줄이 접혀 있을 때 필터 창의 높이")]
+    [SerializeField] private float popupHeight = 530f;
+    [Tooltip("스탯 줄이 펼쳐졌을 때 필터 창의 높이")]
+    [SerializeField] private float expandedPopupHeight = 848f;
 
     [Header("필터 버튼")]
     [SerializeField] private Image border;
@@ -111,5 +118,9 @@ public class BlockFilterBar : MonoBehaviour
         border.color = active ? activeColor : normalBorderColor;
         fill.color = active ? activeColor : normalFillColor;
         icon.color = active ? activeIconColor : normalIconColor;
+
+        bool showStats = storage.Filter.IsStatBlockOn;
+        statSection.gameObject.SetActive(showStats);
+        popup.sizeDelta = new Vector2(popup.sizeDelta.x, showStats ? expandedPopupHeight : popupHeight);
     }
 }
