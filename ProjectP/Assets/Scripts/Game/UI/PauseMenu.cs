@@ -1,15 +1,16 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace ProjectP.Game
 {
     // ESC 키로 일시정지 메뉴(반투명 검은 화면 + 버튼)를 열고 닫는다.
+    // 팝업이나 설정 창이 열려 있으면 ESC는 맨 위에 있는 것부터 하나씩 닫는다.
     public class PauseMenu : MonoBehaviour
     {
-        private const string MainSceneName = "Main";
-
         [SerializeField] private GameObject pausePanel;
+        [SerializeField] private SettingsPanel settingsPanel;
+        [SerializeField] private ConfirmPopup confirmPopup;
+        [SerializeField] private MessagePopup messagePopup;
 
         public bool IsPaused => pausePanel != null && pausePanel.activeSelf;
 
@@ -23,6 +24,26 @@ namespace ProjectP.Game
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
+                OnEscape();
+            }
+        }
+
+        private void OnEscape()
+        {
+            if (messagePopup != null && messagePopup.IsOpen)
+            {
+                messagePopup.OnClickOk();
+            }
+            else if (confirmPopup != null && confirmPopup.IsOpen)
+            {
+                confirmPopup.OnClickNo();
+            }
+            else if (settingsPanel != null && settingsPanel.IsOpen)
+            {
+                settingsPanel.Close();
+            }
+            else
+            {
                 SetPaused(!IsPaused);
             }
         }
@@ -33,10 +54,13 @@ namespace ProjectP.Game
             SetPaused(false);
         }
 
-        // [메인화면으로] Main 씬으로 이동
-        public void OnMainMenu()
+        // [설정] 설정 창 열기. 닫으면 일시정지 메뉴로 돌아온다.
+        public void OnOpenSettings()
         {
-            SceneManager.LoadScene(MainSceneName);
+            if (settingsPanel != null)
+            {
+                settingsPanel.Open();
+            }
         }
 
         // [게임종료]

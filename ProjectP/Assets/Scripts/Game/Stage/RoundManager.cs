@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 스테이지, 라운드 진행. 🏰 스테이지 문서 2, 4, 5를 따른다.
 // - 라운드마다 스테이지 표(CSV, 이후 스테이지는 StageGrowthSettings로 자동 계산)의 몬스터를 roundDuration초 동안 모두 소환하고, 다 소환한 뒤 모든 몬스터를 처치하면 승리한다.
@@ -39,6 +40,8 @@ public class RoundManager : MonoBehaviour
     private Coroutine transition;
     // 저장을 요청한 프레임. -1이면 요청이 없다. 분해한 블록의 Destroy가 끝난 다음 프레임에 저장한다.
     private int saveRequestFrame = -1;
+    // 초기화한 뒤 씬이 다시 열릴 때까지 저장을 막는다. 지운 진행 상황이 다시 저장되지 않게 한다.
+    private bool savingStopped;
 
     public int CurrentStage { get; private set; }
     public int CurrentRound { get; private set; }
@@ -179,11 +182,27 @@ public class RoundManager : MonoBehaviour
         }
     }
 
+    // 모든 저장 데이터를 지우고 지금 씬을 다시 불러와 처음부터 시작한다(설정 > 초기화).
+    // 지우지 못하면 게임을 그대로 이어 가고 false를 돌려준다.
+    public bool ResetProgress()
+    {
+        if (!SaveSystem.DeleteAll())
+        {
+            return false;
+        }
+
+        // 씬은 다음 프레임에 바뀌므로, 그 사이에 예약된 저장이나 라운드 종료 저장이 실행되지 않게 한다.
+        savingStopped = true;
+        Debug.Log($"설정 > 초기화: 저장 데이터를 삭제했습니다. ({SaveSystem.FilePath})");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        return true;
+    }
+
     // 지금 상태를 저장한다. stage, round는 다음에 시작할 라운드이며, 라운드 중이면 지금 라운드이다.
     private void SaveProgress()
     {
         saveRequestFrame = -1;
-        if (save == null || table == null)
+        if (savingStopped || save == null || table == null)
         {
             return;
         }
