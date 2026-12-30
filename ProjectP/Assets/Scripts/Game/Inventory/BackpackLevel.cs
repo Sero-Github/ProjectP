@@ -26,9 +26,9 @@ public static class BackpackLevel
     }
 
     // 다음 레벨 비용. 최대 레벨이면 -1이다.
-    public static int GetNextCost(BackpackSettings settings)
+    public static int GetNextCost(StorageSettings settings)
     {
-        if (settings == null || !settings.Table.TryGet(Level + 1, out BagLevelData next))
+        if (settings == null || !settings.BagLevels.TryGet(Level + 1, out BagLevelData next))
         {
             return -1;
         }
@@ -36,7 +36,7 @@ public static class BackpackLevel
         return next.Cube;
     }
 
-    public static bool CanLevelUp(BackpackSettings settings)
+    public static bool CanLevelUp(StorageSettings settings)
     {
         int cost = GetNextCost(settings);
         return cost >= 0 && CubeWallet.CanAfford(cost);
@@ -44,7 +44,7 @@ public static class BackpackLevel
 
     // 큐브를 써서 한 레벨 올린다. 최대 레벨이거나 큐브가 모자라면 아무것도 바꾸지 않고 false를 반환한다.
     // 큐브가 줄면 RoundManager가 저장한다.
-    public static bool TryLevelUp(BackpackSettings settings)
+    public static bool TryLevelUp(StorageSettings settings)
     {
         int cost = GetNextCost(settings);
         if (cost < 0 || !CubeWallet.TrySpend(cost))

@@ -14,7 +14,7 @@ public class BackpackLevelUpButton : MonoBehaviour
     private const string ConfirmKey = "SYSTEM_BACKPACK_LEVEL_UP_CONFIRM"; // {0} 필요 큐브
     private const string CostKey = "UI_CUBE_COST";                       // {0} 필요 큐브
 
-    [SerializeField] private BackpackSettings settings;
+    [SerializeField] private StorageSettings settings;
     [SerializeField] private Button button;
     [SerializeField] private TMP_Text labelText;
     [SerializeField] private TMP_Text costText;

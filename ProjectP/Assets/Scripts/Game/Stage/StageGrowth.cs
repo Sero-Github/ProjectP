@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 스테이지 CSV에 없는 이후 스테이지의 몬스터 수를 정하는 증가율. RoundSettings에 연결하며 StageTable이 쓴다.
+// 스테이지 CSV에 없는 이후 스테이지의 몬스터 수를 정하는 증가율. StageSettings에서 고치며 StageTable이 쓴다.
 // CSV의 마지막 스테이지를 기준으로, 같은 라운드의 몬스터 수에 배율을 곱한다. 소수점 이하는 버린다.
 // 배율 = 1 + 증가율 * (스테이지 - CSV 마지막 스테이지). 유형별 최대 배율을 넘지 않는다.
-[CreateAssetMenu(fileName = "StageGrowthSettings", menuName = "ProjectP/Stage/Stage Growth Settings")]
-public class StageGrowthSettings : ScriptableObject
+[Serializable]
+public class StageGrowth
 {
     [Serializable]
     public class Entry

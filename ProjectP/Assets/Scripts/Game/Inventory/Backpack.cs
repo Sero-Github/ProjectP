@@ -19,7 +19,7 @@ public class Backpack : BlockGrid
     [Tooltip("가방 번호(0부터). 가방 레벨 CSV의 가방1~3 열과 연결된다.")]
     [Min(0)]
     [SerializeField] private int bagIndex;
-    [SerializeField] private BackpackSettings settings;
+    [SerializeField] private StorageSettings settings;
     [Tooltip("잠긴 칸의 테두리와 바탕 색")]
     [SerializeField] private Color lockedOutlineColor = new Color(0f, 0f, 0f, 0.15f);
     [SerializeField] private Color lockedFillColor = new Color(0f, 0f, 0f, 0.25f);

@@ -32,7 +32,7 @@ public class Storage : MonoBehaviour, IBlockDropTarget
 
     [Header("최대 칸")]
     [Tooltip("기본 칸, 확장 1회당 칸, 확장 CSV")]
-    [SerializeField] private InventorySettings settings;
+    [SerializeField] private StorageSettings settings;
 
     [Header("분해 선택")]
     [SerializeField] private Color selectedOutlineColor = new Color(0.86f, 0.27f, 0.27f, 1f);
@@ -96,10 +96,10 @@ public class Storage : MonoBehaviour, IBlockDropTarget
 
     // 적용 중인 확장 횟수. 저장된 횟수가 CSV의 최대 확장 횟수보다 크면(CSV 변경 등) 최대 확장 횟수까지만 쓴다.
     public int ExpansionCount => Mathf.Min(InventoryExpansion.Count, MaxExpansions);
-    public int MaxExpansions => settings != null ? settings.Table.MaxExpansions : 0;
+    public int MaxExpansions => settings != null ? settings.Expansions.MaxExpansions : 0;
     public bool IsMaxExpanded => ExpansionCount >= MaxExpansions;
     // 다음 확장의 필요 큐브. 더 확장할 수 없으면 -1이다.
-    public int NextExpansionCost => settings != null && settings.Table.TryGetCost(ExpansionCount + 1, out int cubes) ? cubes : -1;
+    public int NextExpansionCost => settings != null && settings.Expansions.TryGetCost(ExpansionCount + 1, out int cubes) ? cubes : -1;
     public int SlotsPerExpansion => settings != null ? settings.SlotsPerExpansion : 0;
     public bool CanExpand => NextExpansionCost >= 0 && CubeWallet.CanAfford(NextExpansionCost);
 

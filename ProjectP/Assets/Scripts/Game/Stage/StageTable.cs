@@ -34,7 +34,7 @@ public class RoundSpawnData
 // 첫 줄은 머리글이다. 앞의 두 열은 스테이지, 라운드이고, 그 뒤의 열은 머리글 이름으로 몬스터 목록의 id와 연결한다.
 // (예: Stage,Round,Circle,Triangle,Square,Pentagon) 열 순서는 몬스터 목록 순서와 달라도 된다.
 // 빈 줄과 #으로 시작하는 줄은 무시한다.
-// CSV의 마지막 스테이지보다 뒤의 스테이지는 증가율(StageGrowthSettings)로 마지막 스테이지의 몬스터 수를 늘려 끝없이 만든다.
+// CSV의 마지막 스테이지보다 뒤의 스테이지는 증가율(StageGrowth)로 마지막 스테이지의 몬스터 수를 늘려 끝없이 만든다.
 // 증가율이 없으면 CSV에 있는 스테이지만 쓴다.
 public class StageTable
 {
@@ -56,7 +56,7 @@ public class StageTable
     private int[] enemyColumns = Array.Empty<int>();
     private int columnCount;
     // CSV에 없는 이후 스테이지의 증가율. 없으면 null이다.
-    private StageGrowthSettings growth;
+    private StageGrowth growth;
 
     public bool IsEmpty => stages.Count == 0;
     // 읽지 못한 줄 등 데이터 오류. Parse(TextAsset)은 이를 콘솔에 남긴다.
@@ -68,7 +68,7 @@ public class StageTable
     public int LastStage { get; private set; }
 
     // enemies는 EnemySpawnSettings의 몬스터 목록. RoundSpawnData.Counts는 이 순서를 따른다.
-    public static StageTable Parse(TextAsset csv, IReadOnlyList<EnemyDefinition> enemies, StageGrowthSettings growth = null)
+    public static StageTable Parse(TextAsset csv, IReadOnlyList<EnemyDefinition> enemies, StageGrowth growth = null)
     {
         if (csv == null)
         {
@@ -91,7 +91,7 @@ public class StageTable
     }
 
     // 콘솔에 로그를 남기지 않고 Errors, Warnings에 모은다.
-    public static StageTable Parse(string text, IReadOnlyList<EnemyDefinition> enemies, string sourceName = "StageTable", StageGrowthSettings growth = null)
+    public static StageTable Parse(string text, IReadOnlyList<EnemyDefinition> enemies, string sourceName = "StageTable", StageGrowth growth = null)
     {
         var table = new StageTable { growth = growth };
         string[] lines = (text ?? string.Empty).Split('\n');

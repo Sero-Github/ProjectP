@@ -65,7 +65,7 @@ public class BalanceTestController : MonoBehaviour
 
     [SerializeField] private EnemySpawner spawner;
     [Tooltip("스테이지 CSV와 기본 소환 시간을 읽을 라운드 설정")]
-    [SerializeField] private RoundSettings roundSettings;
+    [SerializeField] private StageSettings roundSettings;
 
     // 몬스터 구성, 블록 목록 등 세팅이 바뀌었을 때. 블록 목록 자체가 바뀌면(추가, 삭제, 프리셋) blockListChanged가 true이다.
     public event Action<bool> SettingsChanged;
@@ -130,7 +130,7 @@ public class BalanceTestController : MonoBehaviour
     {
         if (spawner == null || roundSettings == null)
         {
-            Debug.LogError($"{name}: EnemySpawner 또는 RoundSettings가 연결되지 않았습니다.", this);
+            Debug.LogError($"{name}: EnemySpawner 또는 StageSettings가 연결되지 않았습니다.", this);
             enabled = false;
             return;
         }

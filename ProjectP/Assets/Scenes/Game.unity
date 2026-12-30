@@ -1686,7 +1686,7 @@ MonoBehaviour:
   slotOutlineThickness: 3
   slotOutlineColor: {r: 0, g: 0, b: 0, a: 0.6}
   slotFillColor: {r: 1, g: 1, b: 1, a: 0.3}
-  settings: {fileID: 11400000, guid: 3dbc7a43ad78cd08bc2b7e7334c88e63, type: 2}
+  settings: {fileID: 11400000, guid: bc6fd24db5d843447e4dfb75c3cc60e6, type: 2}
   selectedOutlineColor: {r: 0.86, g: 0.27, b: 0.27, a: 1}
   selectedFillColor: {r: 1, g: 0.82, b: 0.82, a: 0.8}
   lockedOutlineColor: {r: 0.3, g: 0.3, b: 0.3, a: 0.6}

@@ -10,10 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 16d2d8d42fe04f718982c94a5a5026cc, type: 3}
-  m_Name: RoundSettings
-  m_EditorClassIdentifier: Assembly-CSharp::RoundSettings
+  m_Name: StageSettings
+  m_EditorClassIdentifier: Assembly-CSharp::StageSettings
   stageCsv: {fileID: 4900000, guid: 076f8fbd22713cc4e98374f1563ef36e, type: 3}
-  stageGrowth: {fileID: 11400000, guid: bf9e30542e77da9671fc87b6c67f826d, type: 2}
   roundDuration: 100
   transitionDelay: 3
   defeatDelay: 3
+  generateStages: 1
+  stageGrowth:
+    entries:
+    - enemyId: Circle
+      growthPercent: 10
+      maxMultiplier: 3
+    - enemyId: Triangle
+      growthPercent: 10
+      maxMultiplier: 3
+    - enemyId: Square
+      growthPercent: 10
+      maxMultiplier: 3
+    - enemyId: Pentagon
+      growthPercent: 0
+      maxMultiplier: 1
