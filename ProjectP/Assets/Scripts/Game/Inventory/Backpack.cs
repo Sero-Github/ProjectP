@@ -29,7 +29,8 @@ public class Backpack : BlockGrid
     private Vector2Int unlockedSize;
 
     public int BagIndex => bagIndex;
-    public Vector2Int UnlockedSize => unlockedSize;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public Vector2Int UnlockedSize => unlockedSize;
     public bool IsUnlocked => unlockedSize.x > 0 && unlockedSize.y > 0;
 
     // 초기화된 가방 목록(가방 번호 순).
@@ -53,7 +54,7 @@ public class Backpack : BlockGrid
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        // BlocksChanged는 비우지 않는다. BackpackDebugLog가 같은 시점(SubsystemRegistration)에 구독하기 때문이다.
+        // BlocksChanged는 비우지 않는다. 구독하는 쪽(SkillManager)이 꺼질 때 스스로 구독을 푼다.
         instances.Clear();
     }
 

@@ -86,7 +86,8 @@ public class ActiveSkillSettings : ScriptableObject
 
     public Key HealKey => healKey;
     public float HealCooldown => healCooldown;
-    public float HealPercentPerLevel => healPercentPerLevel;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public float HealPercentPerLevel => healPercentPerLevel;
     public Color HealColor => healColor;
     public int HealCrossCount => healCrossCount;
     public float HealCrossSpawnTime => healCrossSpawnTime;

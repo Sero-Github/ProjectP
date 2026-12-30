@@ -457,30 +457,31 @@ public abstract class Block : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         return offsets;
     }
 
-    public Vector2 GetFootprintSize()
-    {
-        var offsets = GetPieceOffsets();
-
-        if (offsets.Count == 0)
-        {
-            return new Vector2(PieceUnit, PieceUnit);
-        }
-
-        int minX = int.MaxValue, maxX = int.MinValue;
-        int minY = int.MaxValue, maxY = int.MinValue;
-
-        foreach (var offset in offsets)
-        {
-            minX = Mathf.Min(minX, offset.x);
-            maxX = Mathf.Max(maxX, offset.x);
-            minY = Mathf.Min(minY, offset.y);
-            maxY = Mathf.Max(maxY, offset.y);
-        }
-
-        float width = (maxX - minX + 1) * PieceUnit;
-        float height = (maxY - minY + 1) * PieceUnit;
-        return new Vector2(width, height);
-    }
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public Vector2 GetFootprintSize()
+    // {
+    //     var offsets = GetPieceOffsets();
+    //
+    //     if (offsets.Count == 0)
+    //     {
+    //         return new Vector2(PieceUnit, PieceUnit);
+    //     }
+    //
+    //     int minX = int.MaxValue, maxX = int.MinValue;
+    //     int minY = int.MaxValue, maxY = int.MinValue;
+    //
+    //     foreach (var offset in offsets)
+    //     {
+    //         minX = Mathf.Min(minX, offset.x);
+    //         maxX = Mathf.Max(maxX, offset.x);
+    //         minY = Mathf.Min(minY, offset.y);
+    //         maxY = Mathf.Max(maxY, offset.y);
+    //     }
+    //
+    //     float width = (maxX - minX + 1) * PieceUnit;
+    //     float height = (maxY - minY + 1) * PieceUnit;
+    //     return new Vector2(width, height);
+    // }
 
     public void SetDisplayScale(float scale)
     {

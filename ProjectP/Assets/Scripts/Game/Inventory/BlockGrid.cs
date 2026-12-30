@@ -239,18 +239,19 @@ public abstract class BlockGrid : MonoBehaviour, IBlockDropTarget
         return GetCellAtLocalPoint(rectTransform.InverseTransformPoint(worldPoint));
     }
 
-    public bool TryGetCellAtScreenPoint(Vector2 screenPoint, Camera camera, out Vector2Int cell)
-    {
-        cell = default;
-
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screenPoint, camera, out Vector2 localPoint))
-        {
-            return false;
-        }
-
-        cell = GetCellAtLocalPoint(localPoint);
-        return true;
-    }
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public bool TryGetCellAtScreenPoint(Vector2 screenPoint, Camera camera, out Vector2Int cell)
+    // {
+    //     cell = default;
+    //
+    //     if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screenPoint, camera, out Vector2 localPoint))
+    //     {
+    //         return false;
+    //     }
+    //
+    //     cell = GetCellAtLocalPoint(localPoint);
+    //     return true;
+    // }
 
     public bool CanPlaceBlock(Block block, Vector2Int originCell)
     {

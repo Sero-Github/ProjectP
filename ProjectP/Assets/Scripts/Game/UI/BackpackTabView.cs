@@ -21,7 +21,8 @@ public class BackpackTabView : MonoBehaviour
 
     private int current;
 
-    public int Current => current;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public int Current => current;
 
     private void OnEnable()
     {

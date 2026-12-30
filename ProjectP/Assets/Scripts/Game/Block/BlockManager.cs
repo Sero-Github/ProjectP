@@ -402,19 +402,20 @@ public class BlockManager : MonoBehaviour
         return settings != null ? settings.GetCoreColor(coreId) : Color.white;
     }
 
-    public IReadOnlyList<Block> GetAllBlocks()
-    {
-        return UnityEngine.Object.FindObjectsByType<Block>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-    }
-
-    public IReadOnlyList<Block> GetBlocksInBag()
-    {
-        // 꺼진 탭의 가방 블록도 포함한다.
-        return Backpack.GetAllPlacedBlocks();
-    }
-
-    public IReadOnlyList<Block> GetBlocksInStorage()
-    {
-        return Storage.Instance != null ? Storage.Instance.RectTransform.GetComponentsInChildren<Block>() : Array.Empty<Block>();
-    }
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public IReadOnlyList<Block> GetAllBlocks()
+    // {
+    //     return UnityEngine.Object.FindObjectsByType<Block>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+    // }
+    //
+    // public IReadOnlyList<Block> GetBlocksInBag()
+    // {
+    //     // 꺼진 탭의 가방 블록도 포함한다.
+    //     return Backpack.GetAllPlacedBlocks();
+    // }
+    //
+    // public IReadOnlyList<Block> GetBlocksInStorage()
+    // {
+    //     return Storage.Instance != null ? Storage.Instance.RectTransform.GetComponentsInChildren<Block>() : Array.Empty<Block>();
+    // }
 }

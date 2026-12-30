@@ -32,7 +32,8 @@ public class BlockDisassemblePanel : MonoBehaviour
     private readonly HashSet<Block> selection = new HashSet<Block>();
     private Storage boundStorage;
 
-    public int SelectedCount => selection.Count;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public int SelectedCount => selection.Count;
 
     private void OnEnable()
     {

@@ -29,8 +29,9 @@ public class StorageSettings : ScriptableObject
     private BagLevelTable bagLevels;
     private InventoryExpansionTable expansions;
 
-    public Vector2Int MaxSize => maxSize;
-    public int MaxBags => maxBags;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public Vector2Int MaxSize => maxSize;
+    // public int MaxBags => maxBags;
     public int BaseCapacity => baseCapacity;
     public int SlotsPerExpansion => slotsPerExpansion;
 

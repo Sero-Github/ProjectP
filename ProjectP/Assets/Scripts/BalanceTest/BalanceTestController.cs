@@ -103,7 +103,8 @@ public class BalanceTestController : MonoBehaviour
     public IReadOnlyList<BlockSetting> Blocks => blocks;
 
     public TestState State { get; private set; } = TestState.Ready;
-    public bool IsRunning => State == TestState.Running;
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public bool IsRunning => State == TestState.Running;
     // 이번 테스트를 시작하고 지난 시간(게임 시간). 끝나면 멈춘다.
     public float Elapsed { get; private set; }
     public int Kills { get; private set; }

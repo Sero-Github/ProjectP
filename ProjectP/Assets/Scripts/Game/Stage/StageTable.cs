@@ -390,7 +390,8 @@ public class StageTable
     // CSV에 없고 증가율로 만드는 스테이지인지
     public bool IsGenerated(int stage) => growth != null && !IsEmpty && stage > LastStage;
 
-    public bool HasStage(int stage) => stages.ContainsKey(stage) || IsGenerated(stage);
+    // 미사용: 지금은 쓰는 곳이 없어 주석 처리함.
+    // public bool HasStage(int stage) => stages.ContainsKey(stage) || IsGenerated(stage);
 
     // 스테이지의 라운드 목록. 증가율로 만드는 스테이지는 CSV 마지막 스테이지의 목록(늘리기 전 몬스터 수)이다.
     private bool TryGetRounds(int stage, out SortedDictionary<int, RoundSpawnData> rounds)
