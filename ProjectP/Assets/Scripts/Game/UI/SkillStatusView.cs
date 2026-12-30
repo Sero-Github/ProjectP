@@ -96,7 +96,6 @@ public class SkillStatusView : MonoBehaviour, IPointerEnterHandler, IPointerExit
         var lines = new List<string>();
         AddStat(lines, stats, StatType.Hp, "체력", false);
         AddStat(lines, stats, StatType.Defense, "방어력", false);
-        AddStat(lines, stats, StatType.HealIncrease, "회복 증가", true);
         AddStat(lines, stats, StatType.Attack, "공격력", false);
 
         for (Element element = Element.Red; element <= Element.Gray; element++)

@@ -13,24 +13,18 @@ public class UnitStats
     [Min(0)]
     [SerializeField] private int defense = 0;
 
-    [Tooltip("회복 증가(%). 체력 회복량 = 회복량 * (1 + X * 0.01)")]
-    [Min(0)]
-    [SerializeField] private int healIncrease = 0;
-
     public UnitStats()
     {
     }
 
-    public UnitStats(int maxHp, int defense, int healIncrease = 0)
+    public UnitStats(int maxHp, int defense)
     {
         this.maxHp = Mathf.Max(1, maxHp);
         this.defense = Mathf.Max(0, defense);
-        this.healIncrease = Mathf.Max(0, healIncrease);
     }
 
     public int MaxHp => maxHp;
     public int Defense => defense;
-    public int HealIncrease => healIncrease;
 
     public int ApplyDefense(int damage)
     {
@@ -41,11 +35,5 @@ public class UnitStats
     public static int ApplyDefense(int damage, int defense)
     {
         return Mathf.Max(0, damage - defense);
-    }
-
-    // 소수점 이하는 버린다.
-    public int ApplyHealIncrease(int amount)
-    {
-        return Mathf.FloorToInt(amount * (1f + healIncrease * 0.01f));
     }
 }

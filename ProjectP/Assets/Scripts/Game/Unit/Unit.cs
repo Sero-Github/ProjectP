@@ -61,7 +61,7 @@ public abstract class Unit : MonoBehaviour
         return stats.ApplyDefense(damage);
     }
 
-    // 회복 증가를 적용해 실제로 회복된 체력을 돌려준다. 최대 체력을 넘지 않는다.
+    // 체력을 회복하고 실제로 회복된 체력을 돌려준다. 최대 체력을 넘지 않는다.
     public int Heal(int amount)
     {
         if (IsDead || amount <= 0)
@@ -69,7 +69,7 @@ public abstract class Unit : MonoBehaviour
             return 0;
         }
 
-        int healed = Mathf.Min(stats.ApplyHealIncrease(amount), stats.MaxHp - CurrentHp);
+        int healed = Mathf.Min(amount, stats.MaxHp - CurrentHp);
         if (healed <= 0)
         {
             return 0;

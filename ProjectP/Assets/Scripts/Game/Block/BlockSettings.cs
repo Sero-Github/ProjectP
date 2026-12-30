@@ -23,6 +23,9 @@ public class BlockSettings : ScriptableObject
     [Tooltip("드롭 블록의 스킬·속성이 해금되는 스테이지 - 라운드. 비어 있으면 스탯 블록만 드롭됩니다.")]
     [SerializeField] private BlockUnlockSettings unlockSettings;
 
+    [Tooltip("블록 제작의 비용, 배율, 확률")]
+    [SerializeField] private BlockCraftSettings craftSettings;
+
     [Header("블록 드롭")]
     [Tooltip("몬스터를 처치할 때 블록이 드롭될 확률(%). 0.5를 입력하면 0.5%입니다. 보스의 액티브 블록 확률은 EnemyData에서 정합니다.")]
     [Range(0f, 100f)]
@@ -49,6 +52,7 @@ public class BlockSettings : ScriptableObject
     public GameObject BlockPiecePrefab => blockPiecePrefab;
     public BlockStatData StatData => statData;
     public BlockUnlockSettings UnlockSettings => unlockSettings;
+    public BlockCraftSettings CraftSettings => craftSettings;
     // 몬스터를 처치할 때 블록이 드롭될 확률(%).
     public float DropRatePercent => dropRatePercent;
     public int ScorePerCell => scorePerCell;

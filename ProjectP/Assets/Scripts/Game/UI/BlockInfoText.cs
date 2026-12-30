@@ -110,7 +110,6 @@ public static class BlockInfoText
     {
         switch (stat)
         {
-            case StatType.HealIncrease:
             case StatType.DamageIncrease:
             case StatType.CooldownReduction:
             case StatType.SkillDurationIncrease:
@@ -132,7 +131,6 @@ public static class BlockInfoText
         switch (stat)
         {
             case StatType.Hp: return LocaleTable.Get("STAT_HP");
-            case StatType.HealIncrease: return LocaleTable.Get("STAT_HEAL_INCREASE");
             case StatType.Defense: return LocaleTable.Get("STAT_DEFENSE");
             case StatType.Attack: return LocaleTable.Get("STAT_ATTACK");
             case StatType.DamageIncrease: return LocaleTable.Get("STAT_DAMAGE_INCREASE");

@@ -533,7 +533,6 @@ MonoBehaviour:
   stats:
     maxHp: 100
     defense: 0
-    healIncrease: 0
   outlineRenderer: {fileID: 1152780772}
   invulnerableDuration: 0.3
   blinkDuration: 2

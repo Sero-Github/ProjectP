@@ -8,7 +8,7 @@ public class BlockFilterOptionButton : MonoBehaviour
 {
     [SerializeField] private Storage storage;
     [SerializeField] private BlockFilterGroup group;
-    [Tooltip("묶음에 맞는 enum 번호. Element 1~7(0은 스탯 블록), SkillType 1~3, TargetPriority 0~2, StatType 1~15(속성 공격력은 5 하나로 묶음)")]
+    [Tooltip("묶음에 맞는 enum 번호. Element 1~7(0은 스탯 블록), SkillType 1~3, TargetPriority 0~2, StatType 1~15, 2 제외(속성 공격력은 5 하나로 묶음)")]
     [SerializeField] private int value;
     [Tooltip("버튼 안쪽 바탕. 속성 버튼이면 속성 색으로 칠합니다.")]
     [SerializeField] private Image fill;

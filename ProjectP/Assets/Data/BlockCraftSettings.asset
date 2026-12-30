@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e02627035b284b63a4d7dabb2bd43e95, type: 3}
+  m_Name: BlockCraftSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BlockCraftSettings
+  baseCost: 500
+  statMultiplier: 1.5
+  skillMultiplier: 2
+  elementMultiplier: 2
+  priorityMultiplier: 1.1
+  cellRows:
+  - cells: 1
+    costMultiplier: 1
+    weight: 1
+  - cells: 2
+    costMultiplier: 1.2
+    weight: 2
+  - cells: 3
+    costMultiplier: 1.5
+    weight: 6
+  statWeights:
+  - value: 1
+    weight: 1
+  - value: 3
+    weight: 1
+  - value: 4
+    weight: 1
+  - value: 5
+    weight: 1
+  - value: 6
+    weight: 1
+  - value: 7
+    weight: 1
+  - value: 8
+    weight: 1
+  - value: 9
+    weight: 1
+  - value: 10
+    weight: 1
+  - value: 11
+    weight: 1
+  - value: 12
+    weight: 1
+  - value: 13
+    weight: 1
+  - value: 14
+    weight: 1
+  - value: 15
+    weight: 1
+  skillWeights:
+  - value: 1
+    weight: 1
+  - value: 2
+    weight: 1
+  - value: 3
+    weight: 1
+  elementWeights:
+  - value: 1
+    weight: 1
+  - value: 2
+    weight: 1
+  - value: 3
+    weight: 1
+  - value: 4
+    weight: 1
+  - value: 5
+    weight: 1
+  - value: 6
+    weight: 1
+  - value: 7
+    weight: 1
+  priorityWeights:
+  - value: 0
+    weight: 1
+  - value: 1
+    weight: 1
+  - value: 2
+    weight: 1

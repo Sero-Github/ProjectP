@@ -31,7 +31,6 @@ public class EnemyEditor : Editor
             EditorGUILayout.IntField("레벨", enemy.Level);
             EditorGUILayout.IntField("방어력", enemy.Stats.Defense);
             EditorGUILayout.IntField("방어력 (버프·속성 적용)", enemy.CurrentDefense);
-            EditorGUILayout.IntField("회복 증가(%)", enemy.Stats.HealIncrease);
             EditorGUILayout.IntField("공격력", enemy.Attack);
             if (enemy.Data != null)
             {

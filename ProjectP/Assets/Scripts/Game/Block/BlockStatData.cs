@@ -32,6 +32,9 @@ public class BlockStatData : ScriptableObject
     // 무작위로 고를 스탯 종류. None은 제외한다.
     private static readonly StatType[] StatTypes = Array.FindAll((StatType[])Enum.GetValues(typeof(StatType)), type => type != StatType.None);
 
+    // 스탯 블록으로 드롭되는 스탯. 블록 제작에서도 이 목록에서 고른다.
+    public static IReadOnlyList<StatType> DropStats => StatTypes;
+
     // 스탯 종류를 같은 확률로 고른다. 속성 공격력은 속성별로 각각 한 종류이다.
     public static StatType GetRandomStatType()
     {

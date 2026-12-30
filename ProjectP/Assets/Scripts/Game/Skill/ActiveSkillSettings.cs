@@ -14,7 +14,7 @@ public class ActiveSkillSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float healCooldown = 30f;
 
-    [Tooltip("레벨 1당 회복량(최대 체력 비율). Lv.10이면 이 값 × 10. 회복 증가 스탯은 따로 곱해집니다.")]
+    [Tooltip("레벨 1당 회복량(최대 체력 비율). Lv.10이면 이 값 × 10.")]
     [Min(0f)]
     [SerializeField] private float healPercentPerLevel = 0.05f;
 

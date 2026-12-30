@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // 플레이어가 가진 큐브. 💎 큐브 문서를 따른다.
-// - 블록 분해로만 얻고, 블록 병합, 블록 강화, 가방 레벨업, 인벤토리 확장에 쓴다.
+// - 블록 분해로만 얻고, 블록 병합, 블록 강화, 블록 제작, 가방 레벨업, 인벤토리 확장에 쓴다.
 // - 씬 오브젝트 없이 어디서나 쓰도록 정적 클래스로 둔다. 저장과 불러오기는 RoundManager가 SaveData.cubes로 맡는다.
 public static class CubeWallet
 {

@@ -197,8 +197,7 @@ public class Player : Unit
 
         ReplaceStats(new UnitStats(
             baseStats.MaxHp + blockStats.Get(StatType.Hp),
-            baseStats.Defense + blockStats.Get(StatType.Defense),
-            baseStats.HealIncrease + blockStats.Get(StatType.HealIncrease)));
+            baseStats.Defense + blockStats.Get(StatType.Defense)));
     }
 
     // 라운드를 시작할 때마다 체력을 가득 채운다. 사망해 사라진 상태라면 다시 나타난다.

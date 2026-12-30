@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 블록을 만든다. 드롭, 병합, 불러오기 모두 빈 오브젝트에 블록 종류에 맞는 클래스(StatBlock, SkillBlock, ActiveSkillBlock)를 붙이고
+// 블록을 만든다. 드롭, 제작, 병합, 불러오기 모두 빈 오브젝트에 블록 종류에 맞는 클래스(StatBlock, SkillBlock, ActiveSkillBlock)를 붙이고
 // 조각 프리팹으로 모양을 조립하는 같은 방식을 쓴다. 블록 모양은 BlockSettings의 BlockShape 프리팹에서 읽는다.
 public class BlockManager : MonoBehaviour
 {
@@ -11,7 +11,7 @@ public class BlockManager : MonoBehaviour
     [Tooltip("블록 모양 프리팹, 코어 색상, 스탯 계수 등 블록 생성 설정")]
     [SerializeField] private BlockSettings settings;
 
-    // 드롭할 때마다 해금된 스킬과 속성을 담는 목록.
+    // 드롭하거나 제작할 때마다 해금된 스킬과 속성을 담는 목록.
     private readonly List<SkillType> unlockedSkills = new List<SkillType>();
     private readonly List<Element> unlockedElements = new List<Element>();
 
@@ -67,6 +67,112 @@ public class BlockManager : MonoBehaviour
         }
 
         int shapeIndex = UnityEngine.Random.Range(0, settings.BlockShapes.Count);
+        SkillType skill = PickDropSkill();
+        return skill == SkillType.None
+            ? CreateStatBlock(shapeIndex, BlockStatData.GetRandomStatType())
+            : CreateSkillBlock(shapeIndex, skill, unlockedElements[UnityEngine.Random.Range(0, unlockedElements.Count)], SkillBlock.GetRandomTargetPriority());
+    }
+
+    // 블록 제작 화면에서 고른 옵션으로 블록을 만든다. (🧱 블록 제작)
+    // 고르지 않은 옵션은 드롭될 수 있는 것 중에서 BlockCraftSettings의 가중치로 고른다. 모양은 칸 수가 같은 모양 중 같은 확률로 고른다.
+    // 해금되지 않은 옵션이 들어오면 만들지 않고 null을 돌려준다.
+    public Block CreateCraftedBlock(BlockCraftRequest request)
+    {
+        BlockCraftSettings craft = settings != null ? settings.CraftSettings : null;
+        List<int> cellCounts = GetDropCellCounts();
+        if (craft == null || request == null || cellCounts.Count == 0)
+        {
+            return null;
+        }
+
+        int cellCount = request.Cells > 0 ? request.Cells : craft.PickCells(cellCounts);
+        int shapeIndex = PickShape(cellCount);
+        if (shapeIndex < 0)
+        {
+            return null;
+        }
+
+        if (request.Kind == BlockKind.Stat)
+        {
+            return CreateStatBlock(shapeIndex, request.Stat != StatType.None ? request.Stat : craft.PickStat(BlockStatData.DropStats));
+        }
+
+        GetUnlocked(unlockedSkills, unlockedElements);
+        if (request.Kind != BlockKind.Skill || unlockedSkills.Count == 0 || unlockedElements.Count == 0
+            || (request.Skill != SkillType.None && !unlockedSkills.Contains(request.Skill))
+            || (request.Element != Element.None && !unlockedElements.Contains(request.Element)))
+        {
+            return null;
+        }
+
+        return CreateSkillBlock(shapeIndex,
+            request.Skill != SkillType.None ? request.Skill : craft.PickSkill(unlockedSkills),
+            request.Element != Element.None ? request.Element : craft.PickElement(unlockedElements),
+            request.Priority ?? craft.PickPriority(SkillBlock.DropTargetPriorities));
+    }
+
+    // 드롭되는 모양의 칸 수 목록(작은 순). 지금은 1, 2, 3칸이다.
+    public List<int> GetDropCellCounts()
+    {
+        var counts = new List<int>();
+        if (settings != null)
+        {
+            foreach (BlockShape shape in settings.BlockShapes)
+            {
+                if (shape != null && shape.PieceCount > 0 && !counts.Contains(shape.PieceCount))
+                {
+                    counts.Add(shape.PieceCount);
+                }
+            }
+        }
+
+        counts.Sort();
+        return counts;
+    }
+
+    // 칸 수가 같은 모양 중 하나의 번호. 없으면 -1이다.
+    private int PickShape(int cellCount)
+    {
+        var indices = new List<int>();
+        for (int i = 0; i < settings.BlockShapes.Count; i++)
+        {
+            if (settings.BlockShapes[i] != null && settings.BlockShapes[i].PieceCount == cellCount)
+            {
+                indices.Add(i);
+            }
+        }
+
+        return indices.Count > 0 ? indices[UnityEngine.Random.Range(0, indices.Count)] : -1;
+    }
+
+    // 스탯 수치는 블록 점수 × BlockStatData 계수로 계산하므로 종류만 정한다.
+    private Block CreateStatBlock(int shapeIndex, StatType stat)
+    {
+        var block = CreateShapeObject<StatBlock>(shapeIndex);
+        if (block == null)
+        {
+            return null;
+        }
+
+        block.SetStat(stat);
+        return FinishOriginalBlock(block, shapeIndex);
+    }
+
+    // 스킬 점수는 블록 점수를 쓰므로 스킬 종류, 속성, 타격 우선순위만 정한다.
+    private Block CreateSkillBlock(int shapeIndex, SkillType skill, Element element, TargetPriority priority)
+    {
+        var block = CreateShapeObject<SkillBlock>(shapeIndex);
+        if (block == null)
+        {
+            return null;
+        }
+
+        block.SetSkill(element, skill, priority);
+        return FinishOriginalBlock(block, shapeIndex);
+    }
+
+    private T CreateShapeObject<T>(int shapeIndex) where T : Block
+    {
         BlockShape shape = settings.BlockShapes[shapeIndex];
         if (shape == null)
         {
@@ -74,30 +180,12 @@ public class BlockManager : MonoBehaviour
         }
 
         List<Vector2Int> cells = shape.GetCells(out Vector2Int coreCell);
-        SkillType skill = PickDropSkill();
+        return CreateBlockObject<T>(shape.name, cells, coreCell);
+    }
 
-        Block block;
-        if (skill == SkillType.None)
-        {
-            // 스탯 수치는 블록 점수 × BlockStatData 계수로 계산하므로 종류만 고른다.
-            var statBlock = CreateBlockObject<StatBlock>(shape.name, cells, coreCell);
-            statBlock?.SetStat(BlockStatData.GetRandomStatType());
-            block = statBlock;
-        }
-        else
-        {
-            // 스킬 점수는 블록 점수를 쓰므로 스킬 종류, 속성, 타격 우선순위만 고른다.
-            Element element = unlockedElements[UnityEngine.Random.Range(0, unlockedElements.Count)];
-            var skillBlock = CreateBlockObject<SkillBlock>(shape.name, cells, coreCell);
-            skillBlock?.SetSkill(element, skill, SkillBlock.GetRandomTargetPriority());
-            block = skillBlock;
-        }
-
-        if (block == null)
-        {
-            return null;
-        }
-
+    // 병합·강화하지 않은 원본 블록의 번호, 점수, 색을 정한다.
+    private Block FinishOriginalBlock(Block block, int shapeIndex)
+    {
         block.SetBlockId(shapeIndex + 1);
         SetScore(block, BlockScore.FromCells(block.PieceCount, settings.ScorePerCell), 0);
         ApplyColor(block);
@@ -108,13 +196,7 @@ public class BlockManager : MonoBehaviour
     // 스킬과 속성 중 하나라도 해금된 것이 없으면 스킬 블록을 만들 수 없으므로 스탯이다.
     private SkillType PickDropSkill()
     {
-        RoundManager round = RoundManager.Instance;
-        if (settings.UnlockSettings == null || round == null)
-        {
-            return SkillType.None;
-        }
-
-        settings.UnlockSettings.GetUnlocked(round.BestStage, round.BestRound, unlockedSkills, unlockedElements);
+        GetUnlocked(unlockedSkills, unlockedElements);
         if (unlockedSkills.Count == 0 || unlockedElements.Count == 0)
         {
             return SkillType.None;
@@ -122,6 +204,19 @@ public class BlockManager : MonoBehaviour
 
         int pick = UnityEngine.Random.Range(0, unlockedSkills.Count + 1);
         return pick == 0 ? SkillType.None : unlockedSkills[pick - 1];
+    }
+
+    // 지금 드롭될 수 있는(해금된) 스킬과 속성을 목록에 채운다. 설정이나 RoundManager가 없으면 비운다.
+    public void GetUnlocked(List<SkillType> skills, List<Element> elements)
+    {
+        skills.Clear();
+        elements.Clear();
+
+        RoundManager round = RoundManager.Instance;
+        if (settings != null && settings.UnlockSettings != null && round != null)
+        {
+            settings.UnlockSettings.GetUnlocked(round.BestStage, round.BestRound, skills, elements);
+        }
     }
 
     // 밸런스 테스트 씬용 블록을 만든다. 가방에 넣지 않고 SkillManager.SetBlockOverride로 넘기며, 모양은 1칸이다.

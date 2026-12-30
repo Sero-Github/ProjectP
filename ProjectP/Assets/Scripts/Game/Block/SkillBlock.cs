@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 // 스킬 블록. 공격 스킬 한 가지와 속성 한 가지, 타격 우선순위 하나를 가진다. 🧱 블록 문서 2장을 따른다.
@@ -20,6 +21,9 @@ public class SkillBlock : Block
     public override BlockKind Kind => BlockKind.Skill;
     // 속성 색은 코어 색상 목록의 속성 번호(1~7)이다.
     public override int ColorIndex => (int)element;
+
+    // 드롭되는 타격 우선순위. 블록 제작에서도 이 목록에서 고른다.
+    public static IReadOnlyList<TargetPriority> DropTargetPriorities => TargetPriorities;
 
     // 옵션별 드롭 확률이 정해지기 전까지는 같은 확률로 고른다(🗺️ 개발 계획 7장 결정 7).
     public static TargetPriority GetRandomTargetPriority()
