@@ -15,9 +15,9 @@ MonoBehaviour:
   baseHp: 20
   hpMultiplier: 5
   baseAttack: 1
-  attackMultiplier: 2.1
-  baseDefense: 10
-  defenseMultiplier: 5
+  attackMultiplier: 0.5
+  baseDefense: 0
+  defenseMultiplier: 0
   moveSpeed: 0.2
   contactInterval: 1
   rotationPeriod: 2

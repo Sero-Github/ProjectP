@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: StageSettings
   m_EditorClassIdentifier: Assembly-CSharp::StageSettings
   stageCsv: {fileID: 4900000, guid: 076f8fbd22713cc4e98374f1563ef36e, type: 3}
-  roundDuration: 100
+  roundDuration: 30
   transitionDelay: 3
   defeatDelay: 3
   generateStages: 1

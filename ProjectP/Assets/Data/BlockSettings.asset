@@ -36,7 +36,7 @@ MonoBehaviour:
   unlockSettings: {fileID: 11400000, guid: f9543ae194b73fedbcd88d41f3be0ae5, type: 2}
   craftSettings: {fileID: 11400000, guid: 365b08e5608db30cf685a99ae80ddce6, type: 2}
   dropRatePercent: 30
-  scorePerCell: 5
+  scorePerCell: 2
   maxMergeCount: 3
   mergeCubePerScore: 30
   enhanceRatePercent: 20

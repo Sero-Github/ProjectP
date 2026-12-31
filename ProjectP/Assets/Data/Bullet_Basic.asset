@@ -16,7 +16,7 @@ MonoBehaviour:
   moveSpeed: 5
   projectileCount: 1
   pierce: 0
-  attack: 10
+  attack: 1
   damageCoefficient: 1
   bonusAttack: 10
   bonusCooldownPercent: 5
