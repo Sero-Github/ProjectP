@@ -30,7 +30,7 @@ public class EnemyEditor : Editor
         {
             EditorGUILayout.IntField("레벨", enemy.Level);
             EditorGUILayout.IntField("방어력", enemy.Stats.Defense);
-            EditorGUILayout.IntField("방어력 (버프·속성 적용)", enemy.CurrentDefense);
+            EditorGUILayout.IntField("방어력 (버프 적용)", enemy.CurrentDefense);
             EditorGUILayout.IntField("공격력", enemy.Attack);
             if (enemy.Data != null)
             {
@@ -69,8 +69,7 @@ public class EnemyEditor : Editor
             bool shocked = status.Element == Element.Yellow;
             EditorGUILayout.IntField("감전 블록 점수", status.ShockBlockScore);
             EditorGUILayout.FloatField("다음 감전 공격까지(초)", shocked ? Mathf.Max(0f, status.ShockTimeRemaining) : 0f);
-            EditorGUILayout.FloatField("방어력 감소", status.DefenseReduction);
-            EditorGUILayout.FloatField("파랑 잔여 시간(초)", Mathf.Max(0f, status.LingeringTime));
+            EditorGUILayout.FloatField("파랑 상실까지(초)", status.BlueTimeRemaining);
         }
     }
 

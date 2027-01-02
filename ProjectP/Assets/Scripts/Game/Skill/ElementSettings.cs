@@ -3,8 +3,9 @@ using UnityEngine;
 
 // 속성 주입 효과의 수치. ⚡ 속성 문서 3장을 따른다.
 // 대미지(폭발, 감전, 독)는 속성 공격력(속성 공격력 스탯 + 속성 점수) * 속성 대미지 계수 * (1 + 대미지 증가%)이다(📊 스탯 3-3).
-// 노랑 감전 대상 수, 초록 둔화, 파랑 방어력 감소는 그 속성 스킬 블록의 점수 합(ElementHit.BlockScore)으로 계산한다.
-// "기본 N% + 블록 점수 100당 M%"는 100 단위로 버림하며, 스택이 여럿이면 스택마다 계산해 더한 뒤 최대치로 제한한다.
+// 파랑 대미지는 몬스터 최대 체력 * 비율이며 속성 공격력, 대미지 증가, 방어력을 적용하지 않는다.
+// 노랑 감전 대상 수, 초록 둔화, 파랑 체력 비례 대미지 비율은 그 속성 스킬 블록의 점수 합(ElementHit.BlockScore)으로 계산한다.
+// 초록 둔화의 "기본 N% + 블록 점수 100당 M%"는 100 단위로 버림하며, 스택이 여럿이면 스택마다 계산해 더한 뒤 최대치로 제한한다.
 [CreateAssetMenu(fileName = "ElementSettings", menuName = "ProjectP/Skill/Element Settings")]
 public class ElementSettings : ScriptableObject
 {
@@ -25,7 +26,7 @@ public class ElementSettings : ScriptableObject
     [SerializeField] private float explosionDamageRatio = 0.5f;
 
     [Header("주황(강화)")]
-    [Tooltip("주황 타격으로 초록, 파랑 효과를 추가로 중첩할 수 있는 횟수")]
+    [Tooltip("주황 타격으로 초록 효과를 추가로 중첩할 수 있는 횟수")]
     [Min(0)]
     [SerializeField] private int orangeExtraStacks = 1;
 
@@ -71,22 +72,26 @@ public class ElementSettings : ScriptableObject
     [Range(0f, 100f)]
     [SerializeField] private float moveSlowMax = 40f;
 
-    [Header("파랑(방어력 감소)")]
-    [Tooltip("방어력 감소 기본값(%)")]
+    [Header("파랑(체력 비례 대미지)")]
+    [Tooltip("체력 비례 대미지 기본값. 몬스터 최대 체력의 N%")]
     [Min(0f)]
-    [SerializeField] private float defenseReductionBase = 10f;
+    [SerializeField] private float maxHpDamageBase = 1.5f;
 
-    [Tooltip("파랑 블록 점수 100당 추가되는 방어력 감소(%)")]
+    [Tooltip("파랑 블록 점수가 필요 점수를 채울 때마다 추가되는 체력 비례 대미지(%)")]
     [Min(0f)]
-    [SerializeField] private float defenseReductionPer100 = 10f;
+    [SerializeField] private float maxHpDamageIncrease = 1.5f;
 
-    [Tooltip("방어력 감소 최대치(%)")]
+    [Tooltip("체력 비례 대미지가 한 번 늘어나는 데 필요한 파랑 블록 점수")]
+    [Min(1)]
+    [SerializeField] private int maxHpDamageScoreUnit = 75;
+
+    [Tooltip("체력 비례 대미지 최대치(%)")]
     [Range(0f, 100f)]
-    [SerializeField] private float defenseReductionMax = 100f;
+    [SerializeField] private float maxHpDamageMax = 10f;
 
-    [Tooltip("파랑 속성을 잃은 뒤에도 방어력 감소가 유지되는 시간(초)")]
-    [Min(0f)]
-    [SerializeField] private float defenseReductionLinger = 5f;
+    [Tooltip("파랑 타격을 받지 않으면 파랑 속성을 잃는 시간(초). 파랑으로 다시 맞으면 처음부터 셉니다.")]
+    [Min(0.05f)]
+    [SerializeField] private float blueDuration = 3f;
 
     [Header("보라(독)")]
     [Tooltip("독 대미지. 틱마다 스택별 속성 공격력의 N%")]
@@ -110,7 +115,7 @@ public class ElementSettings : ScriptableObject
     public float ExplosionRadius => explosionRadius;
     public int OrangeExtraStacks => orangeExtraStacks;
     public float OrangeKnockbackMultiplier => orangeKnockbackMultiplier;
-    public float DefenseReductionLinger => defenseReductionLinger;
+    public float BlueDuration => blueDuration;
     public int PoisonMaxStacks => poisonMaxStacks;
     public float KnockbackDistanceMultiplier => knockbackDistanceMultiplier;
     public float KnockbackDuration => knockbackDuration;
@@ -162,13 +167,19 @@ public class ElementSettings : ScriptableObject
         return SumScaledPercent(stacks, moveSlowBase, moveSlowPer100, moveSlowMax);
     }
 
-    // 방어력 감소 비율(0~1).
-    public float GetDefenseReduction(IReadOnlyList<ElementStack> stacks)
+    // 파랑 체력 비례 대미지 비율(%). 블록 점수 75 단위로 버림하며 최대치로 제한한다.
+    public float GetMaxHpDamagePercent(int blockScore)
     {
-        return SumScaledPercent(stacks, defenseReductionBase, defenseReductionPer100, defenseReductionMax);
+        return Mathf.Min(maxHpDamageBase + maxHpDamageIncrease * (Mathf.Max(0, blockScore) / maxHpDamageScoreUnit), maxHpDamageMax);
     }
 
-    // 몬스터마다 물리 스텝, 타격마다 불리므로 인터페이스 foreach(열거자 박싱으로 매번 GC 할당) 대신 인덱스로 순회한다.
+    // 파랑 체력 비례 대미지. 소수점 이하는 버리므로 최대 체력이 낮으면 0일 수 있다.
+    public static int GetMaxHpDamage(int maxHp, float percent)
+    {
+        return (int)System.Math.Floor(maxHp * (double)(decimal)percent / 100.0 + 0.0001);
+    }
+
+    // 몬스터마다 물리 스텝마다 불리므로 인터페이스 foreach(열거자 박싱으로 매번 GC 할당) 대신 인덱스로 순회한다.
     private static float SumScaledPercent(IReadOnlyList<ElementStack> stacks, float basePercent, float per100Percent, float maxPercent)
     {
         float total = 0f;

@@ -6,6 +6,7 @@ public enum DamageKind
     Shock,      // 노랑 감전 공격
     Poison,     // 보라 독 지속 대미지
     ActiveBomb, // 액티브 스킬 폭탄
+    MaxHpRatio, // 파랑 체력 비례 대미지
 }
 
 public readonly struct DamageSource

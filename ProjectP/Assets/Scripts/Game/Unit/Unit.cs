@@ -24,15 +24,15 @@ public abstract class Unit : MonoBehaviour
     // 무적인 동안에는 대미지를 받지 않는다. 피격 후 무적 시간이 있는 개체는 재정의한다.
     protected virtual bool IsInvulnerable => false;
 
-    // 방어력을 적용해 실제로 깎인 체력을 돌려준다. 이미 죽었거나, 무적이거나, 방어력에 모두 막히면 0이다.
-    public int TakeDamage(int damage)
+    // 방어력을 적용해(ignoreDefense이면 무시하고) 실제로 깎인 체력을 돌려준다. 이미 죽었거나, 무적이거나, 방어력에 모두 막히면 0이다.
+    public int TakeDamage(int damage, bool ignoreDefense = false)
     {
         if (IsDead || IsInvulnerable)
         {
             return 0;
         }
 
-        int applied = Mathf.Min(ApplyDefense(damage), CurrentHp);
+        int applied = Mathf.Min(ignoreDefense ? damage : ApplyDefense(damage), CurrentHp);
         if (applied <= 0)
         {
             return 0;

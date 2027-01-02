@@ -13,7 +13,7 @@ public enum StatType
     ElementAttack_2,        // 속성 공격력 - 주황(강화)
     ElementAttack_3,        // 속성 공격력 - 노랑(감전)
     ElementAttack_4,        // 속성 공격력 - 초록(둔화)
-    ElementAttack_5,        // 속성 공격력 - 파랑(방어력 하락)
+    ElementAttack_5,        // 속성 공격력 - 파랑(체력 비례)
     ElementAttack_6,        // 속성 공격력 - 보라(독)
     ElementAttack_7,        // 속성 공격력 - 회색(넉백)
     DamageIncrease,         // 데미지 증가

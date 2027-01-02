@@ -7,7 +7,7 @@ public enum Element
     Orange = 2,  // 주황(강화)
     Yellow = 3,  // 노랑(감전)
     Green = 4,   // 초록(둔화)
-    Blue = 5,    // 파랑(방어력 하락)
+    Blue = 5,    // 파랑(체력 비례 대미지)
     Purple = 6,  // 보라(독)
     Gray = 7,    // 회색(넉백)
 }

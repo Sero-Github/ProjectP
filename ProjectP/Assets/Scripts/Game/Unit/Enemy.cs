@@ -246,6 +246,13 @@ public class Enemy : Unit
         Vector2 position = transform.position;
         TakeDamage(DamageSource.FromHit(hit), hit.Damage);
 
+        // 파랑 체력 비례 대미지. 방어력을 무시한다. 타격으로 이미 죽었으면 주지 않는다.
+        if (result.MaxHpDamagePercent > 0f)
+        {
+            int maxHpDamage = ElementSettings.GetMaxHpDamage(MaxHp, result.MaxHpDamagePercent);
+            TakeDamage(new DamageSource(DamageKind.MaxHpRatio, SkillType.None, Element.Blue), maxHpDamage, true);
+        }
+
         if (result.ExplosionDamage > 0)
         {
             Explode(position, result.ExplosionDamage);
@@ -259,21 +266,14 @@ public class Enemy : Unit
         }
     }
 
-    // 사각형의 방어력 버프를 스탯 방어력에 곱하고, 파랑(방어력 감소) 속성은 그 뒤에 비율로 깎는다.
+    // 사각형의 방어력 버프를 적용한 방어력으로 대미지를 줄인다.
     protected override int ApplyDefense(int damage)
     {
         return UnitStats.ApplyDefense(damage, CurrentDefense);
     }
 
-    // 범위 버프와 속성 효과(파랑 방어력 감소)를 적용한 지금 방어력. 소수점 이하는 버린다.
-    public int CurrentDefense
-    {
-        get
-        {
-            float reduction = elementStatus != null ? elementStatus.DefenseReduction : 0f;
-            return Mathf.FloorToInt(stats.Defense * buffDefenseMultiplier * (1f - reduction) + 0.0001f);
-        }
-    }
+    // 범위 버프를 적용한 지금 방어력. 소수점 이하는 버린다.
+    public int CurrentDefense => Mathf.FloorToInt(stats.Defense * buffDefenseMultiplier + 0.0001f);
 
     private void Update()
     {
@@ -286,6 +286,11 @@ public class Enemy : Unit
 
         // 독 대미지와, 노랑이 주입된 동안 반복하는 감전 공격. 한 프레임에는 둘 중 하나만 생긴다.
         EnemyElementStatus.TickResult tick = elementStatus.Tick(Time.deltaTime);
+        if (tick.Expired && spriteRenderer != null)
+        {
+            spriteRenderer.color = baseColor;
+        }
+
         if (tick.PoisonDamage > 0)
         {
             TakeDamage(new DamageSource(DamageKind.Poison, SkillType.None, Element.Purple), tick.PoisonDamage);
@@ -450,7 +455,7 @@ public class Enemy : Unit
     }
 
     // 대미지를 받고 출처와 함께 알린다. 막힌 대미지는 방어력이 줄인 양이며, 남은 체력을 넘은 대미지는 어느 쪽에도 넣지 않는다.
-    private void TakeDamage(DamageSource source, int damage)
+    private void TakeDamage(DamageSource source, int damage, bool ignoreDefense = false)
     {
         if (IsDead || damage <= 0)
         {
@@ -458,8 +463,8 @@ public class Enemy : Unit
         }
 
         // 이 대미지로 죽으면 상태가 바뀔 수 있으므로 대미지를 주기 전에 계산한다.
-        int blocked = damage - ApplyDefense(damage);
-        int applied = TakeDamage(damage);
+        int blocked = ignoreDefense ? 0 : damage - ApplyDefense(damage);
+        int applied = TakeDamage(damage, ignoreDefense);
         if (applied > 0 || blocked > 0)
         {
             DamageTaken?.Invoke(source, applied, blocked);

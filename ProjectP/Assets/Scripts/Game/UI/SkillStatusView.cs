@@ -100,7 +100,7 @@ public class SkillStatusView : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
         for (Element element = Element.Red; element <= Element.Gray; element++)
         {
-            // 예) [방어력 하락] 속성 공격력 +45
+            // 예) [체력 비례] 속성 공격력 +45
             AddStat(lines, stats, StatType.ElementAttack_1 + (element - Element.Red), $"{ColorElementTag(element)} 속성 공격력", false);
         }
 

@@ -26,10 +26,11 @@ MonoBehaviour:
   moveSlowBase: 10
   moveSlowPer100: 5
   moveSlowMax: 40
-  defenseReductionBase: 10
-  defenseReductionPer100: 10
-  defenseReductionMax: 100
-  defenseReductionLinger: 5
+  maxHpDamageBase: 1.5
+  maxHpDamageIncrease: 1.5
+  maxHpDamageScoreUnit: 75
+  maxHpDamageMax: 10
+  blueDuration: 3
   poisonDamagePercent: 10
   poisonMaxStacks: 5
   knockbackDistanceMultiplier: 1.5

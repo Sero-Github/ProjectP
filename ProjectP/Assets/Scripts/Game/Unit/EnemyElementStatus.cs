@@ -14,14 +14,16 @@ public readonly struct ElementStack
     public int ElementAttack { get; }
     // 타격할 때의 대미지 증가 스탯(%). 폭발, 감전, 독 대미지에 적용한다.
     public int DamageIncrease { get; }
-    // 노랑 감전 대상 수, 초록 둔화, 파랑 방어력 감소를 계산할 블록 점수. 주입된 속성의 점수이며 주황 점수는 넣지 않는다.
+    // 노랑 감전 대상 수, 초록 둔화, 파랑 체력 비례 대미지를 계산할 블록 점수. 주입된 속성의 점수이며 주황 점수는 넣지 않는다.
     public int BlockScore { get; }
 }
 
 // 몬스터 한 마리의 속성 주입 상태. ⚡ 속성 문서를 따르며 Enemy가 하나씩 가진다.
 // - 다른 속성에 맞으면 그 속성이 주입되고, 이전 속성의 스택은 사라진다. 같은 속성에 맞으면 주입이 아니다.
+//   단, 파랑의 체력 비례 대미지는 이미 파랑인 적을 파랑으로 맞혀도 매번 발생한다.
+// - 파랑은 파랑 타격을 일정 시간 받지 않으면 사라진다. 다른 속성은 다른 속성이 주입될 때까지 유지된다.
 // - 주황은 주입되지 않고, 주입된 속성의 효과를 (주입된 속성 공격력 + 주황 속성 공격력)의 세기로 한 번 더 발생시킨다.
-//   블록 점수로 정하는 효과(감전 대상 수, 둔화, 방어력 감소)는 주입된 속성의 블록 점수만 쓴다.
+//   블록 점수로 정하는 효과(감전 대상 수, 둔화, 체력 비례 대미지)는 주입된 속성의 블록 점수만 쓴다.
 // - 스택은 효과를 계산할 속성 공격력, 대미지 증가, 블록 점수를 하나씩 가진다. 첫 스택은 주입한 타격의 값이다.
 // 대미지를 주거나 몬스터를 움직이는 일은 Enemy가 Apply, Tick의 결과와 배율 값을 보고 처리한다.
 public class EnemyElementStatus
@@ -29,12 +31,13 @@ public class EnemyElementStatus
     // Apply로 생긴 즉시 효과. 대미지나 배율이 0이면 해당 효과가 없다.
     public readonly struct HitResult
     {
-        public HitResult(bool injected, int explosionDamage, float knockbackMultiplier, ShockAttack shock)
+        public HitResult(bool injected, int explosionDamage, float knockbackMultiplier, ShockAttack shock, float maxHpDamagePercent = 0f)
         {
             Injected = injected;
             ExplosionDamage = explosionDamage;
             KnockbackMultiplier = knockbackMultiplier;
             Shock = shock;
+            MaxHpDamagePercent = maxHpDamagePercent;
         }
 
         // 속성이 바뀌어 몬스터 색을 바꿔야 하면 true.
@@ -45,6 +48,8 @@ public class EnemyElementStatus
         public float KnockbackMultiplier { get; }
         // 노랑 감전 공격. 대상 수가 0이면 없다.
         public ShockAttack Shock { get; }
+        // 파랑 체력 비례 대미지(최대 체력의 %). 맞은 몬스터에게 방어력을 무시하고 준다.
+        public float MaxHpDamagePercent { get; }
     }
 
     // 노랑 감전 공격 한 번. 이 몬스터부터 시작해 가장 가깝고 아직 안 맞은 적으로 이어 가며 TargetCount명에게 Damage를 준다.
@@ -65,22 +70,26 @@ public class EnemyElementStatus
     // Tick으로 생긴 시간 효과.
     public readonly struct TickResult
     {
-        public TickResult(int poisonDamage, ShockAttack shock)
+        public TickResult(int poisonDamage, ShockAttack shock, bool expired = false)
         {
             PoisonDamage = poisonDamage;
             Shock = shock;
+            Expired = expired;
         }
 
         // 보라 독 대미지. 0이면 이번 프레임에 독 틱이 없다.
         public int PoisonDamage { get; }
         // 노랑 감전 공격(주입된 동안 일정 간격으로 반복).
         public ShockAttack Shock { get; }
+        // 시간이 지나 속성(파랑)을 잃어 몬스터 색을 되돌려야 하면 true.
+        public bool Expired { get; }
     }
 
     private readonly ElementSettings settings;
     private readonly List<ElementStack> stacks = new List<ElementStack>();
     private float tickTimer;
     private float shockTimer;
+    private float blueTimer;
 
     public EnemyElementStatus(ElementSettings settings)
     {
@@ -94,36 +103,20 @@ public class EnemyElementStatus
     public int ShockBlockScore => Element == Element.Yellow ? stacks[0].BlockScore : 0;
     // 다음 감전 공격까지 남은 시간(초). 노랑이 아니면 의미 없다.
     public float ShockTimeRemaining => shockTimer;
-    // 파랑 속성을 잃은 뒤 남아 있는 방어력 감소와 남은 시간.
-    public float LingeringDefenseReduction { get; private set; }
-    public float LingeringTime { get; private set; }
+    // 파랑 속성을 잃을 때까지 남은 시간(초). 파랑이 아니면 0이다.
+    public float BlueTimeRemaining => Element == Element.Blue ? blueTimer : 0f;
 
     // 초록 속성을 가진 동안 이동 속도가 느려진다.
     public float MoveSpeedMultiplier => Element == Element.Green ? 1f - settings.GetMoveSlow(stacks) : 1f;
 
-    // 방어력 감소 비율(0~1). 파랑 속성을 가진 동안과, 잃은 뒤 일정 시간 동안 적용된다.
-    public float DefenseReduction
-    {
-        get
-        {
-            if (Element == Element.Blue)
-            {
-                return settings.GetDefenseReduction(stacks);
-            }
-
-            return LingeringTime > 0f ? LingeringDefenseReduction : 0f;
-        }
-    }
-
-    // 풀에서 다시 꺼내질 때 지난 생애의 속성을 지운다.
+    // 속성을 지운다. 풀에서 다시 꺼내질 때와 시간이 지나 속성을 잃을 때 부른다.
     public void Reset()
     {
         Element = Element.None;
         stacks.Clear();
         tickTimer = 0f;
         shockTimer = 0f;
-        LingeringDefenseReduction = 0f;
-        LingeringTime = 0f;
+        blueTimer = 0f;
     }
 
     public HitResult Apply(ElementHit hit)
@@ -147,6 +140,12 @@ public class EnemyElementStatus
             {
                 AddStack(stacks[0], settings.PoisonMaxStacks);
             }
+            else if (Element == Element.Blue)
+            {
+                // 파랑은 맞을 때마다 체력 비례 대미지를 주고, 속성을 잃는 시간을 처음부터 다시 센다.
+                blueTimer = settings.BlueDuration;
+                return CreateMaxHpDamage(false);
+            }
 
             return default;
         }
@@ -160,6 +159,8 @@ public class EnemyElementStatus
             case Element.Yellow:
                 // 주입되는 즉시 감전 공격을 한다.
                 return new HitResult(true, 0, 0f, CreateShock(stacks[0]));
+            case Element.Blue:
+                return CreateMaxHpDamage(true);
             case Element.Gray:
                 return new HitResult(true, 0, 1f, default);
             default:
@@ -167,14 +168,9 @@ public class EnemyElementStatus
         }
     }
 
-    // 독 대미지를 틱 간격마다, 감전 공격을 반복 간격마다 돌려준다. 이번 프레임에 없으면 0이다.
+    // 독 대미지를 틱 간격마다, 감전 공격을 반복 간격마다 돌려주고, 시간이 지난 파랑 속성을 없앤다. 이번 프레임에 없으면 0이다.
     public TickResult Tick(float deltaTime)
     {
-        if (LingeringTime > 0f)
-        {
-            LingeringTime -= deltaTime;
-        }
-
         if (Element == Element.Purple)
         {
             tickTimer -= deltaTime;
@@ -199,22 +195,21 @@ public class EnemyElementStatus
             }
         }
 
+        if (Element == Element.Blue)
+        {
+            blueTimer -= deltaTime;
+            if (blueTimer <= 0f)
+            {
+                Reset();
+                return new TickResult(0, default, true);
+            }
+        }
+
         return default;
     }
 
     private void Inject(Element element, ElementStack stack)
     {
-        // 파랑을 잃으면 방어력 감소가 잠시 남는다. 다시 파랑이 되면 남은 감소는 더하지 않고 새 값으로 바뀐다.
-        if (Element == Element.Blue)
-        {
-            LingeringDefenseReduction = settings.GetDefenseReduction(stacks);
-            LingeringTime = settings.DefenseReductionLinger;
-        }
-        else if (element == Element.Blue)
-        {
-            LingeringTime = 0f;
-        }
-
         Element = element;
         stacks.Clear();
         stacks.Add(stack);
@@ -222,6 +217,7 @@ public class EnemyElementStatus
         tickTimer = settings.TickInterval;
         // 감전 공격은 주입될 때 한 번 하고, 반복 간격 뒤에 다시 한다.
         shockTimer = settings.ShockInterval;
+        blueTimer = settings.BlueDuration;
     }
 
     // 주황 타격. 주입된 속성의 효과를 (주입된 속성 공격력 + 주황 속성 공격력)의 세기로 한 번 더 발생시킨다.
@@ -241,8 +237,10 @@ public class EnemyElementStatus
             case Element.Yellow:
                 // 감전 공격을 한 번 더 한다. 대상 수는 노랑 블록 점수로 정하고, 반복 타이머는 그대로 둔다.
                 return new HitResult(false, 0, 0f, CreateShock(reinforced));
-            case Element.Green:
             case Element.Blue:
+                // 체력 비례 대미지를 한 번 더 준다. 주황은 속성을 주입하지 않으므로 파랑을 잃는 시간은 그대로 둔다.
+                return CreateMaxHpDamage(false);
+            case Element.Green:
                 AddStack(reinforced, 1 + settings.OrangeExtraStacks);
                 return default;
             case Element.Purple:
@@ -263,6 +261,12 @@ public class EnemyElementStatus
     private ShockAttack CreateShock(ElementStack stack)
     {
         return new ShockAttack(settings.GetShockDamage(stack), settings.GetShockTargetCount(ShockBlockScore));
+    }
+
+    // 비율은 마지막 파랑 타격의 블록 점수로 정한다.
+    private HitResult CreateMaxHpDamage(bool injected)
+    {
+        return new HitResult(injected, 0, 0f, default, settings.GetMaxHpDamagePercent(stacks[0].BlockScore));
     }
 
     private void AddStack(ElementStack stack, int maxStacks)
