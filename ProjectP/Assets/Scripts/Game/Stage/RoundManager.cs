@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -246,9 +248,52 @@ public class RoundManager : MonoBehaviour
             Player.Instance.Revive();
         }
 
+        LogRoundInfo(data);
         spawner.StartRound(SpawnSequence.Build(data.Counts, spawner.Enemies), settings.RoundDuration, Level);
         state = State.Playing;
         RoundStarted?.Invoke(CurrentStage, CurrentRound);
+    }
+
+    // 시작하는 라운드의 정보와 나오는 몬스터의 유형별 스탯을 콘솔에 남긴다. 에디터와 개발 빌드에서만 호출된다.
+    // 스탯은 소환할 때와 같은 계산을 쓰며, 범위 버프와 속성 효과를 적용하기 전의 값이다.
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    private void LogRoundInfo(RoundSpawnData data)
+    {
+        int level = Level;
+        var log = new StringBuilder();
+        log.Append($"[스테이지 {data.Stage} - {data.Round}] ");
+        if (IsBossRound)
+        {
+            log.Append("보스 라운드 | ");
+        }
+
+        log.Append($"몬스터 레벨 {level} | 총 {data.Total}마리 | 소환 시간 {settings.RoundDuration}초");
+
+        IReadOnlyList<EnemyDefinition> enemies = spawner.Enemies;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            int count = data.GetCount(i);
+            if (count <= 0)
+            {
+                continue;
+            }
+
+            EnemyDefinition definition = enemies[i];
+            log.Append($"\n- {definition?.Id} x{count} | ");
+
+            EnemyData enemyData = definition != null && definition.Prefab != null ? definition.Prefab.Data : null;
+            if (enemyData == null)
+            {
+                log.Append("데이터 없음");
+                continue;
+            }
+
+            UnitStats stats = enemyData.CreateStats(level);
+            log.Append($"체력 {stats.MaxHp} | 공격력 {enemyData.GetAttack(level)} | 방어력 {stats.Defense}");
+            log.Append($" | 이동 속도 {enemyData.MoveSpeed} | 공격 간격 {enemyData.ContactInterval}초");
+        }
+
+        Debug.Log(log.ToString(), this);
     }
 
     private void OnPlayerDied()
